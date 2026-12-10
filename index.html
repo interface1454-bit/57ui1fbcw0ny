@@ -17,6 +17,12 @@ aside{width:220px;background:var(--red);color:#fff;padding:16px 10px;flex-shrink
 aside h1{font-size:17px;margin:0 8px 2px}aside small{display:block;margin:0 8px 16px;opacity:.8}
 aside a{display:block;color:#fff;text-decoration:none;padding:9px 12px;border-radius:8px;margin:2px 0;opacity:.88}
 aside a.on,aside a:hover{background:rgba(255,255,255,.2);opacity:1}
+aside a.bloq{opacity:.42}aside a.bloq::after{content:' 🚫';font-size:12px}
+#ola{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#c62020,#e8611a 60%,#ffb81c);color:#fff}
+.ola-c{text-align:center}.ola-t{font-size:34px;font-weight:800;letter-spacing:.3px}
+.ola-p{margin-top:14px;font-size:40px;line-height:1;letter-spacing:4px}.ola-p i{font-style:normal;display:inline-block;animation:olaP 1.2s infinite ease-in-out}
+.ola-p i:nth-child(1){animation-delay:0.0s}.ola-p i:nth-child(2){animation-delay:0.1s}.ola-p i:nth-child(3){animation-delay:0.2s}.ola-p i:nth-child(4){animation-delay:0.3s}.ola-p i:nth-child(5){animation-delay:0.4s}.ola-p i:nth-child(6){animation-delay:0.5s}.ola-p i:nth-child(7){animation-delay:0.6s}.ola-p i:nth-child(8){animation-delay:0.7s}.ola-p i:nth-child(9){animation-delay:0.8s}.ola-p i:nth-child(10){animation-delay:0.9s}
+@keyframes olaP{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-8px)}}
 main{flex:1;padding:20px 24px;min-width:0;display:flex;flex-direction:column}main>*{flex-shrink:0}
 h2{margin:0 0 4px;font-size:22px}.sub{color:var(--mut);margin:0 0 16px}
 .grid{display:grid;gap:12px}.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.c2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
@@ -204,7 +210,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 function now(){return new Date().toTimeString().slice(0,5)}
 function entrar(){if(NUVEM)return entrarNuvem();const u=$('#lu').value.trim().toLowerCase(),p=$('#ls').value;if(USERS[u]&&USERS[u].s===p){me=u;$('#ls').value='';$('#le').textContent='';try{sessionStorage.setItem('pcpu',u)}catch(e){}render()}else $('#le').textContent='Usuário ou senha inválidos'}
-function sair(){nuvemAdmin=false;if(NUVEM&&sb){sb.auth.signOut();nuvemOk=false;Object.keys(ULT).forEach(k=>delete ULT[k]);nuvemCanal&&sb.removeChannel(nuvemCanal);nuvemCanal=null}me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
+function sair(){nuvemAdmin=false;PERF=null;ACU=null;if(NUVEM&&sb){sb.auth.signOut();nuvemOk=false;Object.keys(ULT).forEach(k=>delete ULT[k]);nuvemCanal&&sb.removeChannel(nuvemCanal);nuvemCanal=null}me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
 const opt=(arr,sel)=>arr.map(([v,t])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const calcList=()=>Object.values(P).filter(p=>p.t!=null&&!p.ina);
 function need(){const n={};Object.keys(M).forEach(k=>n[k]=0);OPs.filter(o=>o.st!=='Concluída').forEach(o=>{const p=P[o.sku],t=tOP(o),mp=t==null?null:Math.max(0,o.qtd-o.pr)/(1-t);if(mp==null)return;n[mk(p)]+=mp;n.temp+=mp*iOP(o)*.072});return n}
@@ -641,12 +647,13 @@ function nuvemOuve(){
 async function nuvemPerfil(){
  const {data:{user}}=await sb.auth.getUser();if(!user)return null;nuvemId=user.id;
  const {data,error}=await sb.from('pcp_usuarios').select('*').eq('id',user.id).maybeSingle();
- if(error)throw error;nuvemAdmin=!!(data&&data.admin);return data&&USERS[data.usuario]?data.usuario:null}
-async function nuvemEntrou(){
+ if(error)throw error;PERF=data;nuvemAdmin=!!(data&&data.admin);return data&&USERS[data.usuario]?data.usuario:null}
+async function nuvemEntrou(login){
  const u=await nuvemPerfil();
  if(!u){await sb.auth.signOut();$('#le').textContent='Este usuário ainda não tem acesso ao PCP. Peça ao administrador para cadastrá-lo.';return}
- $('#le').textContent='Carregando dados…';
- await nuvemCarrega();me=u;$('#le').textContent='';nuvemOuve();render()}
+ const t0=Date.now();ola(PERF.nome||$('#lu').value||'',true);$('#le').textContent='';
+ try{await nuvemCarrega()}finally{const falta=login?2000-(Date.now()-t0):0;if(falta>0)await new Promise(r=>setTimeout(r,falta));ola('',false)}
+ me=u;nuvemOuve();render()}
 /* login por usuário: o Supabase exige e-mail, então cada usuário vira um e-mail interno (nenhum e-mail é enviado) */
 const PCP_DOM='pcp.donjaime.app';
 function loginEmail(u){u=String(u||'').trim().toLowerCase();if(u.includes('@'))return u;return /^[a-z0-9._-]{2,40}$/.test(u)?u+'@'+PCP_DOM:''}
@@ -655,7 +662,7 @@ async function entrarNuvem(){
  const {error}=await sb.auth.signInWithPassword({email:em,password:pw});
  if(error){$('#le').textContent=/invalid/i.test(error.message)?'Usuário ou senha inválidos':'Não foi possível entrar: '+error.message;return}
  $('#ls').value='';
- try{await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao ler o banco: '+(e.message||e)}}
+ try{await nuvemEntrou(true)}catch(e){console.error(e);$('#le').textContent='Erro ao ler o banco: '+(e.message||e)}}
 async function nuvemIniciar(){
  sb=supabase.createClient(SB_URL,SB_KEY);
  if(await verConfere())return;
@@ -667,7 +674,7 @@ async function nuvemIniciar(){
 /* ===== Admin: apagar dados de teste =====
    No modo banco, quem confere a senha é o servidor (função pcp_apagar_dados); a senha não fica no site. */
 let ADM={ped:1,prod:1,fotos:0,ok:''};
-V.admin=()=>`<h2>Administração</h2>${verPainel()}<p class="sub">Apaga os dados de teste${NUVEM?' do banco de dados, para todos os usuários':' guardados neste navegador'}. Não dá para desfazer.</p>
+V.admin=()=>`<h2>Administração</h2>${verPainel()}${acPainel()}<p class="sub">Apaga os dados de teste${NUVEM?' do banco de dados, para todos os usuários':' guardados neste navegador'}. Não dá para desfazer.</p>
 <div class="card" style="max-width:640px">
 <h3 style="margin-top:0">Apagar dados de teste</h3>
 <label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.ped?'checked':''} onchange="ADM.ped=this.checked?1:0"> Pedidos de compra e recebimentos (OTIF)</label>
@@ -696,7 +703,7 @@ async function admCriarUsuario(){
  m.textContent='Salvando…';
  const {error}=await sb.rpc('pcp_criar_usuario',{senha_admin:adm,login:u,senha:s,area:a,nome:n||null,adm:$('#nuAd').checked});
  if(error){m.textContent=/senha de administrador/i.test(error.message)?'Senha de administrador incorreta.':'Não foi possível salvar: '+error.message;return}
- $('#nuS').value='';$('#nuAdm').value='';m.textContent=`Pronto: usuário "${u}" salvo na área ${USERS[a].area}.`}
+ $('#nuS').value='';$('#nuAdm').value='';m.textContent=`Pronto: usuário "${u}" salvo na área ${USERS[a].area}. Libere as telas dele na lista acima.`;ACU=null;setTimeout(acCarrega,300)}
 function admLimpaLocal(){
  if(ADM.ped){PED.length=0;Object.keys(ULT).filter(k=>k.startsWith('ped:')).forEach(k=>delete ULT[k])}
  if(ADM.prod){OPs=[];paradas=[];feed=[];log=[];['ops','paradas','feed','log'].forEach(k=>delete ULT[k])}
@@ -738,12 +745,43 @@ function verPainel(){const a=verAtual(),L=VERSOES;
 ${L.length?L.slice(0,5).map(x=>`<div style="margin:8px 0"><b>${esc(x.v)}</b> · ${esc(x.data||'')}${x.titulo?' · '+esc(x.titulo):''}<ul style="margin:4px 0 0 18px">${(x.novidades||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`).join(''):'<p class="sub">Lista de versões indisponível.</p>'}
 <p><a href="${VER_RAIZ}versoes.html" target="_blank">Escolher a versão em uso →</a></p></div>`}
 
+/* ===== Acesso por tela =====
+   No modo banco, cada usuário só usa as telas que o administrador liberou (padrão: nenhuma).
+   As telas bloqueadas aparecem esmaecidas com 🚫. Administrador vê todas. */
+let PERF=null;
+const TELAS=()=>[...document.querySelectorAll('aside a[data-v]')].filter(a=>a.dataset.v!=='admin').map(a=>[a.dataset.v,a.dataset.t||a.textContent.replace(/\s*🚫\s*$/,'').trim()]);
+function podeVer(v){if(!me)return false;if(v==='admin')return ehAdmin();if(v==='semacesso')return true;
+ if(!NUVEM)return USERS[me].v.includes(v);if(nuvemAdmin)return true;return !!(PERF&&(PERF.telas||[]).includes(v))}
+V.semacesso=()=>{const t=(TELAS().find(x=>x[0]===BLOQ)||[])[1];return `<h2>🚫 ${t?esc(t)+': sem acesso':'Nenhuma tela liberada'}</h2><p class="sub">${t?'Esta tela está bloqueada para o seu usuário.':'Seu usuário ainda não tem telas liberadas.'} Peça ao administrador do sistema para liberar o acesso.</p>`};
+let BLOQ='';
+/* lista de usuários e telas na aba Admin */
+let ACU=null,ACmsg='';
+async function acCarrega(){const {data,error}=await sb.rpc('pcp_listar_usuarios');ACU=error?{erro:error.message}:data;if(location.hash.slice(1)==='admin')render()}
+function acPainel(){if(!NUVEM)return '';if(ACU===null){acCarrega();return '<div class="card" style="max-width:900px;margin-bottom:16px">Carregando usuários…</div>'}
+ if(ACU.erro)return `<div class="card" style="max-width:900px;margin-bottom:16px">Não foi possível listar os usuários: ${esc(ACU.erro)}</div>`;
+ const T=TELAS();
+ return `<div class="card" style="max-width:900px;margin-bottom:16px"><h3 style="margin-top:0">Usuários e telas liberadas</h3>
+<p class="sub">Por padrão, todas as telas vêm bloqueadas 🚫. Marque o que cada pessoa pode usar e clique em Salvar. Administradores veem tudo.</p>
+${ACU.map((u,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0">
+<b>${esc(u.nome||u.login)}</b> <span class="sub">usuário: ${esc(u.login)} · área: ${esc((USERS[u.area]||{}).area||u.area)}</span>
+<label style="display:inline-block;margin-left:12px"><input type="checkbox" id="acA${i}" ${u.admin?'checked':''} onchange="acAdm(${i},this.checked)"> Administrador</label>
+<div id="acT${i}" style="display:${u.admin?'none':'flex'};flex-wrap:wrap;gap:4px 14px;margin:6px 0">${T.map(([k,n])=>`<label style="font-size:13px"><input type="checkbox" data-k="${k}" ${(u.telas||[]).includes(k)?'checked':''}> ${esc(n)}</label>`).join('')}</div>
+<button onclick="acSalva(${i})">Salvar</button> <span id="acM${i}" style="font-weight:600"></span></div>`).join('')}</div>`}
+function acAdm(i,on){$('#acT'+i).style.display=on?'none':'flex'}
+async function acSalva(i){const u=ACU[i],m=$('#acM'+i),adm=$('#acA'+i).checked,t=[...document.querySelectorAll('#acT'+i+' input:checked')].map(x=>x.dataset.k);
+ m.textContent='Salvando…';const {error}=await sb.rpc('pcp_definir_acesso',{uid:u.id,novas_telas:t,adm});
+ if(error){m.textContent='Erro: '+error.message;return}u.telas=t;u.admin=adm;m.textContent='Salvo ✓'}
+/* boas-vindas depois do login */
+function ola(nome,on){let o=$('#ola');if(!on){if(o)o.remove();return}
+ if(!o){o=document.createElement('div');o.id='ola';document.body.appendChild(o)}
+ o.innerHTML=`<div class="ola-c"><div class="ola-t">Olá, ${esc(nome)}!</div><div class="ola-p">${'<i>.</i>'.repeat(10)}</div></div>`}
+
 function render(keep){const lg=$('#login'),ap=$('#app');if(!me){lg.style.display='flex';ap.style.display='none';return}
 lg.style.display='none';ap.style.display='';const U=USERS[me];
-$('#usr').innerHTML=`<b>${U.nome}</b><br>Área: ${U.area}<br>${NUVEM?`<span id="nst" style="font-size:11px">${nuvemTxt()}</span><br>`:''}<button onclick="sair()">Sair</button>`;
-document.querySelectorAll('aside a').forEach(a=>a.style.display=U.v.includes(a.dataset.v)&&(a.dataset.v!=='admin'||ehAdmin())?'':'none');
-let v=location.hash.slice(1);if(!V[v]||!U.v.includes(v)||(v==='admin'&&!ehAdmin()))v=U.v[0];
-document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+$('#usr').innerHTML=`<b>${esc(PERF&&PERF.nome||U.nome)}</b><br>Área: ${U.area}<br>${NUVEM?`<span id="nst" style="font-size:11px">${nuvemTxt()}</span><br>`:''}<button onclick="sair()">Sair</button>`;
+document.querySelectorAll('aside a').forEach(a=>{const k=a.dataset.v;a.style.display=(k==='admin'&&!ehAdmin())||(!NUVEM&&!U.v.includes(k))?'none':'';a.classList.toggle('bloq',!podeVer(k))});
+let v=location.hash.slice(1);if(!V[v])v='';BLOQ='';if(v&&!podeVer(v)){BLOQ=v;v='semacesso'}if(!v)v=TELAS().map(x=>x[0]).find(podeVer)||'semacesso';
+document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.v===(BLOQ||v)));
 $('#main').innerHTML=V[v]();prevPlano();if(keep){const b=$('#fb');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}
 if(v==='calculo'&&keep==='c'){}nuvemSing()}
 window.addEventListener('hashchange',()=>render());verCarrega().then(()=>{if(me&&location.hash.slice(1)==='admin')render()});if(NUVEM){me=null;nuvemIniciar()}else render();

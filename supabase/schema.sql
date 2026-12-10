@@ -185,8 +185,11 @@ create table if not exists public.pcp_versao (
 );
 insert into public.pcp_versao (id) values (1) on conflict (id) do nothing;
 alter table public.pcp_versao enable row level security;
-drop policy if exists "pcp_versao: ler" on public.pcp_versao;
-create policy "pcp_versao: ler" on public.pcp_versao for select to anon, authenticated using (true);
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'pcp_versao' and policyname = 'pcp_versao: ler') then
+    create policy "pcp_versao: ler" on public.pcp_versao for select to anon, authenticated using (true);
+  end if;
+end $$;
 revoke all on public.pcp_versao from anon, authenticated;
 grant select on public.pcp_versao to anon, authenticated;
 
@@ -220,7 +223,10 @@ begin
   return n;
 end $$;
 
-drop function if exists public.pcp_criar_usuario(text, text, text, text, text);
+-- versão antiga (5 parâmetros) desativada
+create or replace function public.pcp_criar_usuario(senha_admin text, login text, senha text, area text, nome text default null)
+  returns uuid language plpgsql security definer set search_path = public
+as $$ begin raise exception 'Atualize a página: use a versão nova do sistema'; end $$;
 create or replace function public.pcp_criar_usuario(senha_admin text, login text, senha text, area text, nome text default null, adm boolean default false)
   returns uuid language plpgsql security definer set search_path = public, extensions
 as $$
@@ -240,3 +246,29 @@ grant execute on function public.pcp_criar_usuario(text, text, text, text, text,
 
 -- Tornar alguém administrador (SQL Editor):
 -- update public.pcp_usuarios set admin = true where id = (select id from auth.users where email = 'usuario@pcp.donjaime.app');
+
+-- =====================================================================
+-- 8) Telas liberadas por usuário (padrão: nenhuma; administrador vê todas)
+-- =====================================================================
+alter table public.pcp_usuarios add column if not exists telas text[] not null default '{}';
+
+create or replace function public.pcp_listar_usuarios()
+  returns table (id uuid, login text, nome text, area text, admin boolean, telas text[])
+  language plpgsql stable security definer set search_path = public, auth
+as $$ begin
+  if not public.pcp_eh_admin() then raise exception 'Só administradores'; end if;
+  return query select p.id, split_part(u.email, '@', 1)::text, p.nome, p.usuario, p.admin, p.telas
+    from public.pcp_usuarios p join auth.users u on u.id = p.id order by 2;
+end $$;
+revoke all on function public.pcp_listar_usuarios() from public, anon;
+grant execute on function public.pcp_listar_usuarios() to authenticated;
+
+create or replace function public.pcp_definir_acesso(uid uuid, novas_telas text[], adm boolean)
+  returns void language plpgsql security definer set search_path = public
+as $$ begin
+  if not public.pcp_eh_admin() then raise exception 'Só administradores'; end if;
+  if uid = auth.uid() and not adm then raise exception 'Você não pode tirar o seu próprio acesso de administrador'; end if;
+  update public.pcp_usuarios set telas = coalesce(novas_telas, '{}'), admin = coalesce(adm, false) where id = uid;
+end $$;
+revoke all on function public.pcp_definir_acesso(uuid, text[], boolean) from public, anon;
+grant execute on function public.pcp_definir_acesso(uuid, text[], boolean) to authenticated;

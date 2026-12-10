@@ -1,19 +1,6 @@
 [
- {"v":"1.2","data":"10/12/2026","titulo":"Perdas por OP, leitor de PDF e OTIF em quantidade","novidades":[
-  "Plano semanal: lança a OP pela matéria-prima (ou pelo acabado) e mostra na hora a perda e o acabado",
-  "Cada OP guarda a sua % de perda; dá para ajustar na tela Ordens de produção",
-  "Produtos: o PCP pode corrigir as % de perda; as OPs abertas desse produto são recalculadas",
-  "Leitor de PDF mais esperto: entende layouts diferentes e destaca os campos que precisam de conferência",
-  "OTIF: o que o fornecedor está devendo aparece em quantidade (kg, un, cx) e em R$, pedido a pedido",
-  "Atraso calculado pela data prevista contra hoje, ou contra o dia em que a entrega se completou"]},
- {"v":"1.1","data":"10/12/2026","titulo":"Admin exclusivo e versões","novidades":[
-  "Aba Admin aparece só para administradores",
-  "Administrador vê a versão em uso e as novidades de cada atualização",
-  "Administrador escolhe qual versão o sistema usa (página Versões)",
-  "Ao criar usuário, dá para marcar se é administrador"]},
- {"v":"1.0","data":"10/12/2026","titulo":"Banco de dados Supabase","novidades":[
-  "Dados salvos no banco Supabase: não somem ao atualizar a página",
-  "Login por usuário e senha",
-  "Telas abertas em outros aparelhos se atualizam sozinhas",
-  "Aba Admin para apagar dados de teste e criar usuários"]}
+ {"v": "1.3", "data": "10/12/2026", "titulo": "Acesso por tela e boas-vindas", "novidades": ["O administrador escolhe quais telas cada usuário pode usar (na aba Admin)", "Telas não liberadas aparecem esmaecidas com 🚫; por padrão tudo vem bloqueado", "Ao entrar, aparece \"Olá, usuário!\" por 2 segundos enquanto o sistema carrega", "O nome do usuário aparece no menu lateral"]},
+ {"v": "1.2", "data": "10/12/2026", "titulo": "Perdas por OP, leitor de PDF e OTIF em quantidade", "novidades": ["Plano semanal: lança a OP pela matéria-prima (ou pelo acabado) e mostra na hora a perda e o acabado", "Cada OP guarda a sua % de perda; dá para ajustar na tela Ordens de produção", "Produtos: o PCP pode corrigir as % de perda; as OPs abertas desse produto são recalculadas", "Leitor de PDF mais esperto: entende layouts diferentes e destaca os campos que precisam de conferência", "OTIF: o que o fornecedor está devendo aparece em quantidade (kg, un, cx) e em R$, pedido a pedido", "Atraso calculado pela data prevista contra hoje, ou contra o dia em que a entrega se completou"]},
+ {"v": "1.1", "data": "10/12/2026", "titulo": "Admin exclusivo e versões", "novidades": ["Aba Admin aparece só para administradores", "Administrador vê a versão em uso e as novidades de cada atualização", "Administrador escolhe qual versão o sistema usa (página Versões)", "Ao criar usuário, dá para marcar se é administrador"]},
+ {"v": "1.0", "data": "10/12/2026", "titulo": "Banco de dados Supabase", "novidades": ["Dados salvos no banco Supabase: não somem ao atualizar a página", "Login por usuário e senha", "Telas abertas em outros aparelhos se atualizam sozinhas", "Aba Admin para apagar dados de teste e criar usuários"]}
 ]
