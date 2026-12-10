@@ -195,7 +195,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 function now(){return new Date().toTimeString().slice(0,5)}
 function entrar(){if(NUVEM)return entrarNuvem();const u=$('#lu').value.trim().toLowerCase(),p=$('#ls').value;if(USERS[u]&&USERS[u].s===p){me=u;$('#ls').value='';$('#le').textContent='';try{sessionStorage.setItem('pcpu',u)}catch(e){}render()}else $('#le').textContent='Usuário ou senha inválidos'}
-function sair(){if(NUVEM&&sb){sb.auth.signOut();nuvemOk=false;Object.keys(ULT).forEach(k=>delete ULT[k]);nuvemCanal&&sb.removeChannel(nuvemCanal);nuvemCanal=null}me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
+function sair(){nuvemAdmin=false;if(NUVEM&&sb){sb.auth.signOut();nuvemOk=false;Object.keys(ULT).forEach(k=>delete ULT[k]);nuvemCanal&&sb.removeChannel(nuvemCanal);nuvemCanal=null}me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
 const opt=(arr,sel)=>arr.map(([v,t])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const calcList=()=>Object.values(P).filter(p=>p.t!=null&&!p.ina);
 function need(){const n={};Object.keys(M).forEach(k=>n[k]=0);OPs.filter(o=>o.st!=='Concluída').forEach(o=>{const p=P[o.sku],mp=mpDe(p,Math.max(0,o.qtd-o.pr));if(mp==null)return;n[mk(p)]+=mp;n.temp+=mp*(p.i||0)*.072});return n}
@@ -516,8 +516,8 @@ function nuvemOuve(){
   nuvemAplica(k,d);nuvemRedesenha()}).subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')nuvemMarca('err')})}
 async function nuvemPerfil(){
  const {data:{user}}=await sb.auth.getUser();if(!user)return null;nuvemId=user.id;
- const {data,error}=await sb.from('pcp_usuarios').select('usuario').eq('id',user.id).maybeSingle();
- if(error)throw error;return data&&USERS[data.usuario]?data.usuario:null}
+ const {data,error}=await sb.from('pcp_usuarios').select('*').eq('id',user.id).maybeSingle();
+ if(error)throw error;nuvemAdmin=!!(data&&data.admin);return data&&USERS[data.usuario]?data.usuario:null}
 async function nuvemEntrou(){
  const u=await nuvemPerfil();
  if(!u){await sb.auth.signOut();$('#le').textContent='Este usuário ainda não tem acesso ao PCP. Peça ao administrador para cadastrá-lo.';return}
@@ -534,6 +534,7 @@ async function entrarNuvem(){
  try{await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao ler o banco: '+(e.message||e)}}
 async function nuvemIniciar(){
  sb=supabase.createClient(SB_URL,SB_KEY);
+ if(await verConfere())return;
  const d=$('#login .demo');if(d)d.innerHTML='<b>Acesso com usuário e senha</b><br>Os dados ficam no banco de dados e todos os usuários veem as mesmas informações. Peça seu acesso ao administrador do PCP.';
  const l=$('#lu');if(l)l.autocapitalize='off';
  render();
@@ -542,7 +543,7 @@ async function nuvemIniciar(){
 /* ===== Admin: apagar dados de teste =====
    No modo banco, quem confere a senha é o servidor (função pcp_apagar_dados); a senha não fica no site. */
 let ADM={ped:1,prod:1,fotos:0,ok:''};
-V.admin=()=>`<h2>Administração</h2><p class="sub">Apaga os dados de teste${NUVEM?' do banco de dados, para todos os usuários':' guardados neste navegador'}. Não dá para desfazer.</p>
+V.admin=()=>`<h2>Administração</h2>${verPainel()}<p class="sub">Apaga os dados de teste${NUVEM?' do banco de dados, para todos os usuários':' guardados neste navegador'}. Não dá para desfazer.</p>
 <div class="card" style="max-width:640px">
 <h3 style="margin-top:0">Apagar dados de teste</h3>
 <label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.ped?'checked':''} onchange="ADM.ped=this.checked?1:0"> Pedidos de compra e recebimentos (OTIF)</label>
@@ -560,6 +561,7 @@ ${NUVEM?`<div class="card" style="max-width:640px;margin-top:16px">
 <label style="display:block;margin:6px 0">Senha do usuário (mínimo 6)<br><input id="nuS" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc"></label>
 <label style="display:block;margin:6px 0">Área<br><select id="nuA">${Object.entries(USERS).map(([k,u])=>`<option value="${k}">${esc(u.area)}</option>`).join('')}</select></label>
 <label style="display:block;margin:6px 0">Senha de administrador<br><input id="nuAdm" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc"></label>
+<label style="display:block;margin:6px 0"><input type="checkbox" id="nuAd"> Administrador (vê a aba Admin)</label>
 <button onclick="admCriarUsuario()">Salvar usuário</button>
 <div id="nuM" style="margin-top:10px;font-weight:600"></div></div>`:''}`;
 async function admCriarUsuario(){
@@ -568,7 +570,7 @@ async function admCriarUsuario(){
  if(s.length<6){m.textContent='A senha do usuário precisa ter pelo menos 6 caracteres.';return}
  if(!adm){m.textContent='Digite a senha de administrador.';return}
  m.textContent='Salvando…';
- const {error}=await sb.rpc('pcp_criar_usuario',{senha_admin:adm,login:u,senha:s,area:a,nome:n||null});
+ const {error}=await sb.rpc('pcp_criar_usuario',{senha_admin:adm,login:u,senha:s,area:a,nome:n||null,adm:$('#nuAd').checked});
  if(error){m.textContent=/senha de administrador/i.test(error.message)?'Senha de administrador incorreta.':'Não foi possível salvar: '+error.message;return}
  $('#nuS').value='';$('#nuAdm').value='';m.textContent=`Pronto: usuário "${u}" salvo na área ${USERS[a].area}.`}
 function admLimpaLocal(){
@@ -591,15 +593,36 @@ function confirmarAdm(g){/* 2 cliques em vez de caixa de diálogo */
  if(confirmarAdm.k===g.join()&&Date.now()-confirmarAdm.t<8000){confirmarAdm.k='';return true}
  confirmarAdm.k=g.join();confirmarAdm.t=Date.now();$('#admM').textContent='Tem certeza? Clique de novo em "Apagar dados selecionados" para confirmar.';return false}
 
+/* ===== Versões do sistema =====
+   A raiz do site é sempre a versão mais nova. Cópias das versões anteriores ficam em versoes/<n>/.
+   O administrador escolhe a versão em uso (tabela pcp_versao); quem abrir outra é levado para a escolhida. */
+const VER_DIR=(location.pathname.match(/\/versoes\/([^/]+)\//)||[])[1]||null;/* null = raiz (mais nova) */
+const VER_RAIZ=VER_DIR?location.pathname.replace(/versoes\/[^/]+\/[^/]*$/,''):location.pathname.replace(/[^/]*$/,'');
+let VERSOES=[],nuvemAdmin=false;
+const verAtual=()=>VER_DIR||(VERSOES[0]&&VERSOES[0].v)||'';
+async function verCarrega(){try{const r=await fetch(VER_RAIZ+'versoes.json',{cache:'no-store'});if(r.ok)VERSOES=await r.json()}catch(e){}}
+async function verConfere(){/* devolve true se vai trocar de página */
+ try{await verCarrega();const {data}=await sb.from('pcp_versao').select('versao').maybeSingle();
+  const esc=data&&data.versao||'auto',nova=VERSOES[0]&&VERSOES[0].v;
+  const alvo=(esc==='auto'||esc===nova||!VERSOES.some(x=>x.v===esc))?null:esc;
+  if(alvo!==VER_DIR){location.replace(VER_RAIZ+(alvo?'versoes/'+alvo+'/':'')+location.hash);return true}
+ }catch(e){console.warn('versão',e)}return false}
+const ehAdmin=()=>NUVEM?nuvemAdmin:true;
+function verPainel(){const a=verAtual(),L=VERSOES;
+ return `<div class="card" style="max-width:640px;margin-bottom:16px"><h3 style="margin-top:0">Versão do sistema</h3>
+<p>Você está usando a versão <b>${esc(a||'—')}</b>${VER_DIR?' (versão anterior escolhida pelo administrador)':' (a mais nova)'}.</p>
+${L.length?L.slice(0,5).map(x=>`<div style="margin:8px 0"><b>${esc(x.v)}</b> · ${esc(x.data||'')}${x.titulo?' · '+esc(x.titulo):''}<ul style="margin:4px 0 0 18px">${(x.novidades||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`).join(''):'<p class="sub">Lista de versões indisponível.</p>'}
+<p><a href="${VER_RAIZ}versoes.html" target="_blank">Escolher a versão em uso →</a></p></div>`}
+
 function render(keep){const lg=$('#login'),ap=$('#app');if(!me){lg.style.display='flex';ap.style.display='none';return}
 lg.style.display='none';ap.style.display='';const U=USERS[me];
 $('#usr').innerHTML=`<b>${U.nome}</b><br>Área: ${U.area}<br>${NUVEM?`<span id="nst" style="font-size:11px">${nuvemTxt()}</span><br>`:''}<button onclick="sair()">Sair</button>`;
-document.querySelectorAll('aside a').forEach(a=>a.style.display=U.v.includes(a.dataset.v)?'':'none');
-let v=location.hash.slice(1);if(!V[v]||!U.v.includes(v))v=U.v[0];
+document.querySelectorAll('aside a').forEach(a=>a.style.display=U.v.includes(a.dataset.v)&&(a.dataset.v!=='admin'||ehAdmin())?'':'none');
+let v=location.hash.slice(1);if(!V[v]||!U.v.includes(v)||(v==='admin'&&!ehAdmin()))v=U.v[0];
 document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 $('#main').innerHTML=V[v]();if(keep){const b=$('#fb');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}
 if(v==='calculo'&&keep==='c'){}nuvemSing()}
-window.addEventListener('hashchange',()=>render());if(NUVEM){me=null;nuvemIniciar()}else render();
+window.addEventListener('hashchange',()=>render());verCarrega().then(()=>{if(me&&location.hash.slice(1)==='admin')render()});if(NUVEM){me=null;nuvemIniciar()}else render();
 </script>
 </body>
 </html>

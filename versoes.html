@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Versões · PCP Don Jaime</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f2ef;color:#222}
+header{background:#c62020;color:#fff;padding:14px 20px;font-weight:700;font-size:18px}
+main{max-width:760px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e4e0da;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+label{display:block;margin:8px 0;font-size:14px}
+input{display:block;margin-top:4px;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font-size:15px;width:100%;max-width:280px;box-sizing:border-box}
+button{background:#c62020;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
+button.sec{background:#fff;color:#c62020;border:1px solid #c62020}
+button:disabled{opacity:.5;cursor:default}
+.tag{display:inline-block;background:#1f7a3a;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;margin-left:6px}
+.sub{color:#666;font-size:13px}
+.msg{font-weight:600;margin-top:10px}
+ul{margin:6px 0 10px 18px;padding:0}
+a{color:#c62020}
+</style>
+</head>
+<body>
+<header>Don Jaime · PCP — Versões do sistema</header>
+<main>
+<div id="entrar" class="card">
+ <h3 style="margin-top:0">Entrar como administrador</h3>
+ <label>Usuário<input id="u" autocomplete="off" autocapitalize="off"></label>
+ <label>Senha<input id="s" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></label>
+ <button onclick="entrar()">Entrar</button>
+ <div id="em" class="msg"></div>
+</div>
+<div id="painel" style="display:none">
+ <div class="card">
+  <div>Versão em uso: <b id="atual">—</b></div>
+  <p class="sub">"Automático" usa sempre a versão mais nova. Escolher uma versão anterior vale para todos os usuários a partir da próxima vez que abrirem ou atualizarem o sistema. Os dados do banco são os mesmos em todas as versões.</p>
+  <button class="sec" onclick="usar('auto')">Usar sempre a mais nova (automático)</button>
+  <a href="./" style="margin-left:12px">Abrir o sistema →</a>
+  <div id="pm" class="msg"></div>
+ </div>
+ <div id="lista"></div>
+ <p><button class="sec" onclick="sair()">Sair</button></p>
+</div>
+</main>
+<script src="vendor/supabase/supabase.js"></script>
+<script>
+const SB_URL='https://hguergtcflbezdidvwyl.supabase.co',SB_KEY='sb_publishable_Xr44BusWOypiwM_YJW67kw_0FYsz6zG',DOM='pcp.donjaime.app';
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sb=supabase.createClient(SB_URL,SB_KEY);let VERS=[],ESC='auto';
+const email=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+'@'+DOM};
+async function entrar(){
+ $('#em').textContent='Entrando…';
+ const {error}=await sb.auth.signInWithPassword({email:email($('#u').value),password:$('#s').value});
+ if(error){$('#em').textContent='Usuário ou senha inválidos';return}
+ $('#s').value='';await abrir()}
+async function abrir(){
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ const {data}=await sb.from('pcp_usuarios').select('*').eq('id',user.id).maybeSingle();
+ if(!data||!data.admin){$('#em').textContent='Este usuário não é administrador.';return}
+ $('#entrar').style.display='none';$('#painel').style.display='';await carregar()}
+async function carregar(){
+ try{VERS=await (await fetch('versoes.json',{cache:'no-store'})).json()}catch(e){VERS=[]}
+ const {data}=await sb.from('pcp_versao').select('versao').maybeSingle();ESC=data&&data.versao||'auto';
+ const nova=VERS[0]&&VERS[0].v,efetiva=(ESC==='auto'||!VERS.some(x=>x.v===ESC))?nova:ESC;
+ $('#atual').textContent=ESC==='auto'?`Automático (a mais nova: ${nova||'—'})`:ESC;
+ $('#lista').innerHTML=VERS.map((x,i)=>`<div class="card"><b style="font-size:17px">Versão ${esc(x.v)}</b>${x.v===efetiva?'<span class="tag">em uso</span>':''}${i===0?' <span class="sub">(mais nova)</span>':''}
+  <div class="sub">${esc(x.data)}${x.titulo?' · '+esc(x.titulo):''}</div>
+  <ul>${(x.novidades||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+  <button onclick="usar('${esc(i===0?'auto':x.v)}')" ${x.v===efetiva?'disabled':''}>Usar esta versão</button></div>`).join('')||'<p class="sub">Lista de versões indisponível.</p>'}
+async function usar(v){
+ $('#pm').textContent='Salvando…';
+ const {error}=await sb.rpc('pcp_definir_versao',{v});
+ if(error){$('#pm').textContent='Não foi possível trocar: '+error.message;return}
+ $('#pm').textContent=v==='auto'?'Pronto: o sistema usa sempre a versão mais nova.':`Pronto: o sistema passa a usar a versão ${v}.`;await carregar()}
+async function sair(){await sb.auth.signOut();location.reload()}
+sb.auth.getSession().then(({data:{session}})=>{if(session)abrir()});
+</script>
+</body>
+</html>

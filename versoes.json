@@ -1,0 +1,12 @@
+[
+ {"v":"1.1","data":"10/12/2026","titulo":"Admin exclusivo e versões","novidades":[
+  "Aba Admin aparece só para administradores",
+  "Administrador vê a versão em uso e as novidades de cada atualização",
+  "Administrador escolhe qual versão o sistema usa (página Versões)",
+  "Ao criar usuário, dá para marcar se é administrador"]},
+ {"v":"1.0","data":"10/12/2026","titulo":"Banco de dados Supabase","novidades":[
+  "Dados salvos no banco Supabase: não somem ao atualizar a página",
+  "Login por usuário e senha",
+  "Telas abertas em outros aparelhos se atualizam sozinhas",
+  "Aba Admin para apagar dados de teste e criar usuários"]}
+]

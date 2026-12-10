@@ -164,3 +164,79 @@ grant execute on function public.pcp_criar_usuario(text, text, text, text, text)
 --    select public.pcp_login_salvar('seu_usuario', 'sua_senha', 'pcp', 'Seu nome');
 --    Depois disso, crie os outros usuários pela aba Admin do site.
 -- =====================================================================
+
+-- =====================================================================
+-- 7) Administradores e versões do sistema
+-- =====================================================================
+alter table public.pcp_usuarios add column if not exists admin boolean not null default false;
+
+create or replace function public.pcp_eh_admin() returns boolean
+  language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.pcp_usuarios where id = auth.uid() and admin) $$;
+revoke all on function public.pcp_eh_admin() from public, anon;
+grant execute on function public.pcp_eh_admin() to authenticated;
+
+-- Versão em uso: 'auto' = sempre a mais nova. Qualquer um pode ler (só o número da versão).
+create table if not exists public.pcp_versao (
+  id           int primary key default 1 check (id = 1),
+  versao       text not null default 'auto',
+  alterado_em  timestamptz not null default now(),
+  alterado_por uuid references auth.users(id) on delete set null
+);
+insert into public.pcp_versao (id) values (1) on conflict (id) do nothing;
+alter table public.pcp_versao enable row level security;
+drop policy if exists "pcp_versao: ler" on public.pcp_versao;
+create policy "pcp_versao: ler" on public.pcp_versao for select to anon, authenticated using (true);
+revoke all on public.pcp_versao from anon, authenticated;
+grant select on public.pcp_versao to anon, authenticated;
+
+create or replace function public.pcp_definir_versao(v text) returns text
+  language plpgsql security definer set search_path = public
+as $$ begin
+  if not public.pcp_eh_admin() then raise exception 'Só administradores podem trocar a versão'; end if;
+  if v is null or v !~ '^(auto|[0-9]+(\.[0-9]+)*)$' then raise exception 'Versão inválida'; end if;
+  update public.pcp_versao set versao = v, alterado_em = now(), alterado_por = auth.uid() where id = 1;
+  return v;
+end $$;
+revoke all on function public.pcp_definir_versao(text) from public, anon;
+grant execute on function public.pcp_definir_versao(text) to authenticated;
+
+-- Apagar dados e criar usuários: agora exigem ser administrador + senha de administrador
+create or replace function public.pcp_apagar_dados(senha text, grupos text[]) returns integer
+  language plpgsql security definer set search_path = public, extensions
+as $$
+declare n integer;
+begin
+  if not public.pcp_eh_admin() then raise exception 'Só administradores podem apagar dados'; end if;
+  if not exists (select 1 from public.pcp_admin where senha_hash = extensions.crypt(senha, senha_hash)) then
+    perform pg_sleep(1);
+    raise exception 'Senha de administrador incorreta';
+  end if;
+  delete from public.pcp_estado
+   where ('pedidos'  = any(grupos) and chave like 'ped:%')
+      or ('fotos'    = any(grupos) and chave like 'foto:%')
+      or ('producao' = any(grupos) and chave in ('ops','paradas','feed','log'));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+drop function if exists public.pcp_criar_usuario(text, text, text, text, text);
+create or replace function public.pcp_criar_usuario(senha_admin text, login text, senha text, area text, nome text default null, adm boolean default false)
+  returns uuid language plpgsql security definer set search_path = public, extensions
+as $$
+declare uid uuid;
+begin
+  if not public.pcp_eh_admin() then raise exception 'Só administradores podem criar usuários'; end if;
+  if not exists (select 1 from public.pcp_admin where senha_hash = extensions.crypt(senha_admin, senha_hash)) then
+    perform pg_sleep(1);
+    raise exception 'Senha de administrador incorreta';
+  end if;
+  uid := public.pcp_login_salvar(login, senha, area, nome);
+  update public.pcp_usuarios set admin = coalesce(adm, false) where id = uid;
+  return uid;
+end $$;
+revoke all on function public.pcp_criar_usuario(text, text, text, text, text, boolean) from public, anon;
+grant execute on function public.pcp_criar_usuario(text, text, text, text, text, boolean) to authenticated;
+
+-- Tornar alguém administrador (SQL Editor):
+-- update public.pcp_usuarios set admin = true where id = (select id from auth.users where email = 'usuario@pcp.donjaime.app');

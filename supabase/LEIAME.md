@@ -43,3 +43,12 @@ login de demonstração e dados só no navegador. Com os dois preenchidos, ele p
 Tabela `pcp_estado`: uma linha por bloco de dados (`ops`, `paradas`, `feed`, `log`, `frm`, `mat`),
 uma por pedido de compra (`ped:<id>`) e uma por foto (`foto:<id>`). Quem salvar por último vence;
 as outras telas abertas atualizam sozinhas.
+
+## Versões do sistema
+
+- A raiz do site (`index.html`) é sempre a versão mais nova.
+- Cada versão publicada tem uma cópia em `versoes/<número>/index.html` (com `vendor/` trocado por `../../vendor/`)
+  e uma entrada no topo de `versoes.json` (número, data, título, novidades).
+- O administrador escolhe a versão em uso em `versoes.html` (tabela `pcp_versao`; `auto` = a mais nova).
+- Ao publicar uma versão nova: aumente o número em `versoes.json`, copie a raiz para `versoes/<número>/` e faça push.
+- Os dados do banco são os mesmos para todas as versões.
