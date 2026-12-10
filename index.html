@@ -545,7 +545,7 @@ V.admin=()=>`<h2>Administração</h2><p class="sub">Apaga os dados de teste${NUV
 <label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.ped?'checked':''} onchange="ADM.ped=this.checked?1:0"> Pedidos de compra e recebimentos (OTIF)</label>
 <label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.prod?'checked':''} onchange="ADM.prod=this.checked?1:0"> Ordens de produção, paradas, recados e histórico de apontamentos</label>
 <label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.fotos?'checked':''} onchange="ADM.fotos=this.checked?1:0"> Fotos dos produtos</label>
-<label style="display:block;margin:14px 0 6px">Senha de administrador<br><input id="admS" type="password" autocomplete="off" style="max-width:260px" onkeydown="if(event.key==='Enter')admApagar()"></label>
+<label style="display:block;margin:14px 0 6px">Senha de administrador<br><input id="admS" type="text" name="adm-chave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc;text-security:disc" onkeydown="if(event.key==='Enter')admApagar()"></label>
 <button onclick="admApagar()" style="background:#b3261e;color:#fff">Apagar dados selecionados</button>
 <div id="admM" style="margin-top:10px;font-weight:600">${esc(ADM.ok)}</div>
 <p class="sub" style="margin-top:14px">O estoque de matéria-prima, o formulário de separação e o cadastro de produtos não são apagados.</p></div>`;
@@ -558,7 +558,7 @@ async function admApagar(){
  const s=$('#admS').value,m=$('#admM'),g=[ADM.ped&&'pedidos',ADM.prod&&'producao',ADM.fotos&&'fotos'].filter(Boolean);
  if(!g.length){m.textContent='Marque pelo menos um item.';return}
  if(!s){m.textContent='Digite a senha de administrador.';return}
- if(!confirmarAdm(g))return;
+ if(!confirmarAdm(g))return;$('#admS').value='';
  if(NUVEM){m.textContent='Apagando…';
   const {data,error}=await sb.rpc('pcp_apagar_dados',{senha:s,grupos:g});
   if(error){m.textContent=/senha/i.test(error.message)?'Senha incorreta.':'Não foi possível apagar: '+error.message;return}
