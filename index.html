@@ -136,6 +136,69 @@ button{cursor:pointer;background:var(--red);color:#fff;border:0;font-weight:600}
 .tg-ok{background:var(--oksoft);color:var(--ok)}.tg-at{background:var(--redsoft);color:var(--red)}.tg-wa{background:var(--warnsoft);color:var(--warn)}.tg-bl{background:var(--bluesoft);color:var(--blue)}
 .rq .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rq .acts button{padding:5px 10px;font-size:13px}
 @media(max-width:760px){.rc{grid-template-columns:1fr}.st4{grid-template-columns:repeat(2,1fr)}}
+/* v1.4 · Mais fluido e interativo (só visual) */
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
+::selection{background:#c0211f33}
+button,input,select,textarea,aside a,.drop,.card,a.btn{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .12s var(--ease),opacity .15s,filter .15s}
+button:hover{filter:brightness(1.08)}button.ghost:hover{background:var(--redsoft);border-color:var(--red);color:var(--red);filter:none}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px #c0211f26}
+.card{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card:hover{box-shadow:0 6px 18px rgba(0,0,0,.07)}
+table:not(.fs-t)>tbody>tr>td{transition:background-color .12s}table:not(.fs-t)>tbody>tr:hover>td{background:var(--redsoft)}
+.chip{transition:transform .12s var(--ease)}.chip:hover{transform:translateX(2px)}
+/* Menu lateral com ícones e marcador da tela atual */
+aside a{position:relative;display:flex;align-items:center;gap:9px}
+aside a::before{width:20px;text-align:center;font-size:15px;flex-shrink:0}
+aside a.on{box-shadow:inset 3px 0 0 #fff;font-weight:600}
+aside a:not(.on):hover{transform:translateX(3px)}
+aside a[data-v=painel]::before{content:'📊'}aside a[data-v=plano]::before{content:'🗓️'}aside a[data-v=formulario]::before{content:'📋'}aside a[data-v=calculo]::before{content:'🧮'}
+aside a[data-v=ordens]::before{content:'🏭'}aside a[data-v=produtos]::before{content:'📦'}aside a[data-v=fotos]::before{content:'🖼️'}aside a[data-v=apontamento]::before{content:'⏱️'}
+aside a[data-v=materiais]::before{content:'🥩'}aside a[data-v=pedidos]::before{content:'🚚'}aside a[data-v=areas]::before{content:'💬'}aside a[data-v=relatorios]::before{content:'📈'}aside a[data-v=admin]::before{content:'⚙️'}
+aside a .tecla{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--red);font-size:10.5px;opacity:0;border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:0 4px;transition:opacity .15s}
+body.alt aside a .tecla{opacity:.9}
+#menuBt{display:none}
+/* Entrada suave ao trocar de tela */
+@keyframes uxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+main.ux-in>*{animation:uxIn .28s var(--ease) both}
+main.ux-in>*:nth-child(2){animation-delay:.03s}main.ux-in>*:nth-child(3){animation-delay:.06s}main.ux-in>*:nth-child(4){animation-delay:.09s}main.ux-in>*:nth-child(n+5){animation-delay:.12s}
+#app{animation:uxIn .35s var(--ease) both}
+#login .box{animation:uxIn .45s var(--ease) both}
+/* Avisos */
+#toast{display:flex!important;flex-direction:column;gap:8px;align-items:center;background:none;padding:0;pointer-events:none;z-index:1000}
+.tst{pointer-events:auto;display:flex;align-items:center;gap:10px;min-width:240px;max-width:min(520px,90vw);background:#222;color:#fff;padding:10px 12px 10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);border-left:5px solid #888;font-size:14px;animation:tstIn .28s var(--ease) both}
+.tst.ok{border-left-color:#3fbf77}.tst.av{border-left-color:#ffb81c}.tst.er{border-left-color:#ff4b3e}
+.tst i{font-style:normal;font-size:16px}.tst span{flex:1}
+.tst button{background:transparent;color:#fff;opacity:.6;padding:0 4px;font-size:18px;line-height:1}.tst button:hover{opacity:1;filter:none}
+.tst.sai{animation:tstOut .22s ease both}
+@keyframes tstIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes tstOut{to{opacity:0;transform:translateY(10px)}}
+/* Barra de carregamento */
+#uxBar{position:fixed;top:0;left:0;height:3px;width:0;z-index:2000;background:linear-gradient(90deg,#e30613,#ff6a2b,#ffb81c);box-shadow:0 0 8px #e3061388;opacity:0;transition:width .4s var(--ease),opacity .3s}
+#uxBar.on{opacity:1;width:85%;transition:width 6s cubic-bezier(.1,.6,.2,1),opacity .2s}
+#uxBar.fim{opacity:0;width:100%;transition:width .2s,opacity .4s .15s}
+/* Busca rápida de telas (Ctrl+K) */
+#uxK{position:fixed;inset:0;z-index:1500;background:rgba(20,10,10,.45);backdrop-filter:blur(2px);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;animation:fadeK .15s both}
+@keyframes fadeK{from{opacity:0}}
+#uxK .kb{background:var(--card);width:min(520px,92vw);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;animation:uxIn .2s var(--ease) both}
+#uxK input{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-size:16px;box-shadow:none}
+#uxK ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}
+#uxK li{padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;gap:10px;align-items:center}
+#uxK li.on{background:var(--redsoft);color:var(--red);font-weight:600}
+#uxK li small{margin-left:auto;color:var(--mut);font-size:11px}
+#uxK .dica{font-size:11.5px;color:var(--mut);padding:8px 14px;border-top:1px solid var(--line)}
+/* Celular: menu que abre e fecha */
+@media(max-width:760px){
+ #menuBt{display:inline-flex;align-items:center;justify-content:center;position:absolute;right:10px;top:8px;background:rgba(255,255,255,.18);border:0;font-size:20px;width:40px;height:36px;padding:0}
+ aside{position:relative}
+ aside a{display:none;width:100%}
+ aside.aberto a:not([style*="none"]){display:flex;animation:uxIn .2s var(--ease) both}
+ aside a.on{display:flex}
+ aside .user{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{#uxBar,#uxK,#menuBt{display:none!important}}
 </style>
 </head>
 <body>
@@ -785,6 +848,64 @@ document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.datase
 $('#main').innerHTML=V[v]();prevPlano();if(keep){const b=$('#fb');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}
 if(v==='calculo'&&keep==='c'){}nuvemSing()}
 window.addEventListener('hashchange',()=>render());verCarrega().then(()=>{if(me&&location.hash.slice(1)==='admin')render()});if(NUVEM){me=null;nuvemIniciar()}else render();
+</script>
+<script>
+/* v1.4 · Mais fluido e interativo: só visual, não muda dados nem cálculos */
+(()=>{
+const tipo=t=>/^(não|nao|erro|⚠)/i.test(t)||/não foi possível/i.test(t)?'er':/^(informe|escreva|escolha|cole|valor inválido|perda inválida|clique de novo|este pedido já)/i.test(t)||/inválid/i.test(t)?'av':/lendo|salvando|carregando/i.test(t)?'':'ok';
+const ICO={ok:'✓',av:'⚠',er:'✕','':'…'};
+function fechaT(el){if(!el||el.classList.contains('sai'))return;el.classList.add('sai');setTimeout(()=>el.remove(),230)}
+window.toast=function(t){const box=document.getElementById('toast');if(!box)return;t=String(t);const k=tipo(t);
+ const el=document.createElement('div');el.className='tst '+k;el.setAttribute('role',k==='er'?'alert':'status');
+ el.innerHTML='<i></i><span></span><button aria-label="Fechar">×</button>';el.querySelector('i').textContent=ICO[k];el.querySelector('span').textContent=t;
+ el.querySelector('button').onclick=()=>fechaT(el);
+ const ant=[...box.children].filter(x=>!x.classList.contains('sai'));if(ant.length>=3)fechaT(ant[0]);
+ box.appendChild(el);setTimeout(()=>fechaT(el),k==='er'?6000:k==='av'?4000:2800)};
+
+/* Barra de carregamento no topo */
+const bar=document.createElement('div');bar.id='uxBar';document.body.appendChild(bar);let nb=0,tb;
+const liga=()=>{nb++;clearTimeout(tb);tb=setTimeout(()=>{if(nb>0){bar.className='';void bar.offsetWidth;bar.className='on'}},120)};
+const desl=()=>{nb=Math.max(0,nb-1);if(!nb){clearTimeout(tb);if(bar.className==='on'){bar.className='fim';setTimeout(()=>{if(!nb)bar.className=''},600)}}};
+window.uxCarrega=(p)=>{liga();return Promise.resolve(p).finally(desl)};
+if(typeof nuvemMarca==='function'){const o=nuvemMarca;let sv=false;window.nuvemMarca=function(e){if(e==='salv'&&!sv){sv=true;liga()}else if(e!=='salv'&&sv){sv=false;desl()}return o.apply(this,arguments)}}
+['lerPDF','admCriarUsuario','admApagar','acSalva','entrarNuvem','nuvemCarrega'].forEach(n=>{const f=window[n];if(typeof f==='function')window[n]=function(){return uxCarrega(f.apply(this,arguments))}});
+
+/* Atalhos Alt+número no menu */
+const links=()=>[...document.querySelectorAll('aside a[data-v]')].filter(a=>a.style.display!=='none');
+function marcaTeclas(){links().forEach((a,i)=>{let s=a.querySelector('.tecla');if(i<9){if(!s){s=document.createElement('span');s.className='tecla';a.appendChild(s)}s.textContent='Alt+'+(i+1)}else if(s)s.remove()})}
+
+/* Entrada suave só quando a tela muda */
+const r0=render;let ult=null;
+window.render=function(){const r=r0.apply(this,arguments);try{const m=document.getElementById('main'),on=document.querySelector('aside a.on'),v=on?on.dataset.v:location.hash;
+ if(m&&document.getElementById('app').style.display!=='none'){if(v!==ult){m.classList.remove('ux-in');void m.offsetWidth;m.classList.add('ux-in');ult=v;if(innerWidth<=760){aside.classList.remove('aberto');scrollTo({top:0})}}}
+ else ult=null;marcaTeclas()}catch(e){}return r};
+
+/* Botão ☰ no celular */
+const aside=document.querySelector('aside');const mb=document.createElement('button');mb.id='menuBt';mb.type='button';mb.textContent='☰';mb.setAttribute('aria-label','Abrir menu');
+mb.onclick=()=>{aside.classList.toggle('aberto');mb.textContent=aside.classList.contains('aberto')?'✕':'☰'};aside.prepend(mb);
+aside.addEventListener('click',e=>{if(e.target.closest('a[data-v]')&&innerWidth<=760){aside.classList.remove('aberto');mb.textContent='☰'}});
+
+/* Busca rápida de telas: Ctrl+K */
+function abreK(){if(document.getElementById('uxK')||document.getElementById('app').style.display==='none')return;
+ const L=links().map(a=>({v:a.dataset.v,n:a.textContent.replace(/Alt\+\d/,'').trim(),b:a.classList.contains('bloq')}));
+ const d=document.createElement('div');d.id='uxK';d.innerHTML='<div class="kb"><input placeholder="Ir para a tela… (ex.: plano, pedidos)" aria-label="Buscar tela"><ul></ul><div class="dica">↑ ↓ para escolher · Enter para abrir · Esc para fechar</div></div>';
+ document.body.appendChild(d);const i=d.querySelector('input'),ul=d.querySelector('ul');let sel=0,F=L;
+ const sn=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ const pinta=()=>{ul.innerHTML='';F.forEach((x,k)=>{const li=document.createElement('li');li.textContent=x.n+(x.b?' 🚫':'');if(k===sel)li.className='on';li.onmouseenter=()=>{sel=k;pinta()};li.onclick=()=>vai(x);ul.appendChild(li)});if(!F.length)ul.innerHTML='<li style="color:var(--mut)">Nenhuma tela encontrada</li>'};
+ const vai=x=>{fecha();location.hash=x.v};const fecha=()=>d.remove();
+ i.oninput=()=>{const q=sn(i.value);F=L.filter(x=>sn(x.n).includes(q));sel=0;pinta()};
+ i.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(F.length-1,sel+1);pinta();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);pinta();e.preventDefault()}else if(e.key==='Enter'&&F[sel])vai(F[sel]);else if(e.key==='Escape')fecha()};
+ d.onclick=e=>{if(e.target===d)fecha()};pinta();i.focus()}
+window.uxBusca=abreK;
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'){if(document.getElementById('app').style.display!=='none'){e.preventDefault();abreK()}return}
+ if(e.key==='Alt')document.body.classList.add('alt');
+ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&/^Digit[1-9]$/.test(e.code)){const a=links()[+e.code.slice(5)-1];if(a){e.preventDefault();location.hash=a.dataset.v}}
+ if(e.key==='Escape'){const k=document.getElementById('uxK');if(k)k.remove();else{document.querySelectorAll('#toast .tst').forEach(fechaT);if(aside.classList.contains('aberto'))mb.click()}}});
+document.addEventListener('keyup',e=>{if(e.key==='Alt')document.body.classList.remove('alt')});
+addEventListener('blur',()=>document.body.classList.remove('alt'));
+marcaTeclas();
+})();
 </script>
 </body>
 </html>

@@ -210,7 +210,7 @@ main.ux-in>*:nth-child(2){animation-delay:.03s}main.ux-in>*:nth-child(3){animati
 <div class="demo"><b>Acessos de demonstração</b> (login simulado, sem segurança real)<br>pcp / pcp123 · comercial / com123 · compras / cmp123<br>qualidade / qld123 · manutencao / man123 · producao / prd123</div></div></div></div>
 <div class="app" id="app" style="display:none">
 <aside>
-<h1>Don Jaime · PCP</h1><small>Palacios Brasil · <b style="background:#ffb81c;color:#5a3a00;padding:1px 6px;border-radius:5px">teste 1.4</b></small>
+<h1>Don Jaime · PCP</h1><small>Palacios Brasil · protótipo</small>
 <div class="user" id="usr"></div>
 <a href="#painel" data-v="painel">Painel</a>
 <a href="#plano" data-v="plano">Plano semanal</a>
@@ -792,7 +792,6 @@ function confirmarAdm(g){/* 2 cliques em vez de caixa de diálogo */
    O administrador escolhe a versão em uso (tabela pcp_versao); quem abrir outra é levado para a escolhida. */
 const VER_DIR=(location.pathname.match(/\/versoes\/([^/]+)\//)||[])[1]||null;/* null = raiz (mais nova) */
 const VER_RAIZ=VER_DIR?location.pathname.replace(/versoes\/[^/]+\/[^/]*$/,''):location.pathname.replace(/[^/]*$/,'');
-const VER_TESTE=true;/* versão de teste: não é levada para a versão em uso */
 let VERSOES=[],nuvemAdmin=false;
 const verAtual=()=>VER_DIR||(VERSOES[0]&&VERSOES[0].v)||'';
 async function verCarrega(){try{const r=await fetch(VER_RAIZ+'versoes.json',{cache:'no-store'});if(r.ok)VERSOES=await r.json()}catch(e){}}
@@ -800,7 +799,7 @@ async function verConfere(){/* devolve true se vai trocar de página */
  try{await verCarrega();const {data}=await sb.from('pcp_versao').select('versao').maybeSingle();
   const esc=data&&data.versao||'auto',nova=VERSOES[0]&&VERSOES[0].v;
   const alvo=(esc==='auto'||esc===nova||!VERSOES.some(x=>x.v===esc))?null:esc;
-  if(alvo!==VER_DIR&&!VER_TESTE){location.replace(VER_RAIZ+(alvo?'versoes/'+alvo+'/':'')+location.hash);return true}
+  if(alvo!==VER_DIR){location.replace(VER_RAIZ+(alvo?'versoes/'+alvo+'/':'')+location.hash);return true}
  }catch(e){console.warn('versão',e)}return false}
 const ehAdmin=()=>NUVEM?nuvemAdmin:true;
 function verPainel(){const a=verAtual(),L=VERSOES;
