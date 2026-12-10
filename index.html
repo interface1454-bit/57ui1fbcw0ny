@@ -158,6 +158,7 @@ button{cursor:pointer;background:var(--red);color:#fff;border:0;font-weight:600}
 <main id="main"></main>
 </div>
 <div id="toast"></div>
+<script src="vendor/supabase/supabase.js"></script>
 <script>
 /* Dias úteis (seg a sex) de 07/12 até o último dia do mês */
 const DIAS=[],SEMD=[],FER={25:'Natal'};(()=>{const n=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],fim=new Date(2026,12,0).getDate();for(let d=7;d<=fim;d++){const w=new Date(2026,11,d).getDay();if(w>0&&w<6){DIAS.push(n[w]+' '+String(d).padStart(2,'0'));SEMD.push(Math.floor((d-7)/7))}}})();
@@ -192,8 +193,8 @@ const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('pt-BR'
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 function now(){return new Date().toTimeString().slice(0,5)}
-function entrar(){const u=$('#lu').value.trim().toLowerCase(),p=$('#ls').value;if(USERS[u]&&USERS[u].s===p){me=u;$('#ls').value='';$('#le').textContent='';try{sessionStorage.setItem('pcpu',u)}catch(e){}render()}else $('#le').textContent='Usuário ou senha inválidos'}
-function sair(){me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
+function entrar(){if(NUVEM)return entrarNuvem();const u=$('#lu').value.trim().toLowerCase(),p=$('#ls').value;if(USERS[u]&&USERS[u].s===p){me=u;$('#ls').value='';$('#le').textContent='';try{sessionStorage.setItem('pcpu',u)}catch(e){}render()}else $('#le').textContent='Usuário ou senha inválidos'}
+function sair(){if(NUVEM&&sb){sb.auth.signOut();nuvemOk=false;Object.keys(ULT).forEach(k=>delete ULT[k]);nuvemCanal&&sb.removeChannel(nuvemCanal);nuvemCanal=null}me=null;try{sessionStorage.removeItem('pcpu')}catch(e){}render()}
 const opt=(arr,sel)=>arr.map(([v,t])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`).join('');
 const calcList=()=>Object.values(P).filter(p=>p.t!=null&&!p.ina);
 function need(){const n={};Object.keys(M).forEach(k=>n[k]=0);OPs.filter(o=>o.st!=='Concluída').forEach(o=>{const p=P[o.sku],mp=mpDe(p,Math.max(0,o.qtd-o.pr));if(mp==null)return;n[mk(p)]+=mp;n.temp+=mp*(p.i||0)*.072});return n}
@@ -206,7 +207,7 @@ const corte=p=>{const n=norm(p.n);for(const [l,re,g] of CORTES)if(g===p.g&&re.te
 const MPQ={ave:'carne de frango crua in natura cortes',peru:'peru cru in natura',suino:'carne suína crua pernil lombo costela',bovino:'carne bovina crua cupim maminha lagarto'};
 const EMO={Aves:'🍗',Suínos:'🐖',Bovinos:'🐂',ave:'🍗',peru:'🦃',suino:'🐖',bovino:'🐂',temp:'🧂'};
 let FOTOS={};try{FOTOS=JSON.parse(localStorage.getItem('pcpfotos')||'{}')}catch(e){}
-function salvarFotos(){try{localStorage.setItem('pcpfotos',JSON.stringify(FOTOS))}catch(e){toast('Não foi possível guardar a foto neste navegador')}}
+function salvarFotos(){nuvemCol();try{localStorage.setItem('pcpfotos',JSON.stringify(FOTOS))}catch(e){toast('Não foi possível guardar a foto neste navegador')}}
 const tag=(src,emo,big)=>src?`<img class="th${big?' big':''}" src="${esc(src)}" alt="">`:`<span class="th${big?' big':''}">${emo}</span>`;
 const imgC=(p,big)=>tag(FOTOS['c:'+corte(p)],EMO[p.g],big),imgM=k=>tag(FOTOS['m:'+k],EMO[k]);
 const fkeys=()=>{const c={};Object.values(P).forEach(p=>{const l=corte(p);(c[l]=c[l]||{g:p.g,n:0}).n++});return[...Object.keys(c).sort((a,b)=>c[a].g.localeCompare(c[b].g)||a.localeCompare(b)).map(l=>({k:'c:'+l,t:l,g:c[l].g,n:c[l].n,q:l+' assado'})),...Object.keys(MPQ).map(m=>({k:'m:'+m,t:M[m].n,g:m,n:0,q:MPQ[m]}))]};
@@ -314,7 +315,7 @@ ${rows7.map(l=>`<tr><td class="b c bd">${l?l.N:''}</td><td class="b c">${l?l.p.c
 function assinar(k){const o=frm.ops[0].id,U=USERS[me];sig[o]=sig[o]||{};sig[o][k]={n:`${U.nome} (${U.area})`,t:new Date().toLocaleString('pt-BR')};
 if(k==='prod')feed.unshift({a:'Qualidade',t:`Separação de condimentos da ${o} assinada pela Produção: aguardando conferência.`,h:now()});else feed.unshift({a:'PCP',t:`Conferência da Qualidade concluída para a separação da ${o}.`,h:now()});toast('Assinatura registrada');render()}
 V.fotos=()=>{const ks=fkeys(),com=ks.filter(x=>FOTOS[x.k]).length,card=(x,i)=>`<div class="card">${tag(FOTOS[x.k],EMO[x.g],1)}<h3 style="margin:8px 0 2px">${esc(x.t)}</h3><small>${x.n?x.n+' SKU(s) usam esta foto':'Matéria-prima'}</small><a class="btn noprint" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(x.q)}">Buscar no Google</a><div class="noprint"><input type="file" accept="image/*" onchange="subirFoto(${i},this)"><input type="text" id="fl${i}" placeholder="ou cole o link da imagem"><button class="ghost" onclick="linkFoto(${i})">Usar link</button>${FOTOS[x.k]?` <button class="ghost" onclick="tirarFoto(${i})">Remover</button>`:''}</div></div>`;
-const a=ks.map((x,i)=>[x,i]);return `<h2>Fotos dos produtos</h2><p class="sub">${com} de ${ks.length} fotos cadastradas. Uma foto por corte vale para todos os SKUs do mesmo corte (granel, bolsa, skin, bandeja). As fotos ficam guardadas neste navegador.</p>
+const a=ks.map((x,i)=>[x,i]);return `<h2>Fotos dos produtos</h2><p class="sub">${com} de ${ks.length} fotos cadastradas. Uma foto por corte vale para todos os SKUs do mesmo corte (granel, bolsa, skin, bandeja). As fotos ficam guardadas ${NUVEM?'no banco de dados (todos veem as mesmas)':'neste navegador'}.</p>
 <h3>Cortes (SKUs)</h3><div class="pg">${a.filter(([x])=>x.k[0]==='c').map(([x,i])=>card(x,i)).join('')}</div>
 <h3 style="margin-top:18px">Matéria-prima das carnes</h3><div class="pg">${a.filter(([x])=>x.k[0]==='m').map(([x,i])=>card(x,i)).join('')}</div>`};
 let rep='prod';
@@ -346,7 +347,7 @@ return[
 let PED=null;try{PED=JSON.parse(localStorage.getItem('pcpped')||'null')}catch(e){}
 if(!Array.isArray(PED))PED=pedEx();
 let RAS=null,PF='todos',DEL=null;
-function salvarPed(){try{localStorage.setItem('pcpped',JSON.stringify(PED))}catch(e){try{localStorage.setItem('pcpped',JSON.stringify(PED.map(p=>({...p,pdf:null}))));toast('Pedido salvo, mas o PDF é grande demais para guardar neste navegador')}catch(e2){toast('Não foi possível salvar neste navegador')}}}
+function salvarPed(){nuvemCol();try{localStorage.setItem('pcpped',JSON.stringify(PED))}catch(e){try{localStorage.setItem('pcpped',JSON.stringify(PED.map(p=>({...p,pdf:null}))));toast('Pedido salvo, mas o PDF é grande demais para guardar neste navegador')}catch(e2){toast('Não foi possível salvar neste navegador')}}}
 /* Cálculos de um pedido */
 function pc(p){const H=hojeISO();let tq=0,tr=0,fv=0,vp=0,vr=0;
 const it=p.itens.map((x,i)=>{const r=p.rec.filter(r=>r.i===i),rq=r.reduce((s,r)=>s+r.q,0),rv=r.reduce((s,r)=>s+r.q*r.p,0),f=Math.max(0,x.q-rq);tq+=x.q;tr+=rq;fv+=f*x.p;vp+=rq*x.p;vr+=rv;return{...x,rq,f,pm:rq?rv/rq:null,ok:rq>=x.q*(1-TOL)}});
@@ -432,7 +433,7 @@ V.pedidos=()=>{const L=PED.map(p=>[p,pc(p)]),F=fornecedores(),ab=L.filter(x=>x[1
 const filt={todos:()=>1,abertos:x=>x[1].aberto,atrasados:x=>x[1].st[1]==='at',entregues:x=>x[1].fim},LL=L.filter(filt[PF]).sort((a,b)=>(b[1].aberto-a[1].aberto)||(b[1].atr-a[1].atr)||(a[0].prev<b[0].prev?-1:1));
 return `<h2>Pedidos de compra de matéria-prima · OTIF</h2><p class="sub">Anexe o PDF do pedido de compra: o sistema lê fornecedor, CNPJ, comprador, produto, unidade, quantidade, preço e data prevista. Registre cada recebimento (parcial ou total) e acompanhe o que falta, o atraso, a variação de preço e o OTIF de cada fornecedor.</p>
 <div class="grid k4"><div class="card kpi"><span>Pedidos em aberto</span><b>${ab.length}</b><i>${L.length} lançados</i></div><div class="card kpi"><span>Falta entregar</span><b class="${ab.length?'bad':''}">${brl(L.reduce((s,x)=>s+(x[1].aberto?x[1].fv:0),0))}</b><i>saldo dos pedidos abertos</i></div><div class="card kpi"><span>Pedidos atrasados</span><b class="${at.length?'bad':'good'}">${at.length}</b><i>${at.length?'maior atraso: '+Math.max(...at.map(x=>x[1].atr))+' dia(s)':'nenhum'}</i></div><div class="card kpi"><span>OTIF geral</span><b class="${corOT(og)}">${og==null?'—':pct(og)}</b><i>no prazo e completo</i></div><div class="card kpi"><span>Variação de preço</span><b class="${vd>0.005?'bad':vd<-0.005?'good':''}">${pc1(vp?(vp+vd)/vp-1:0)}</b><i>${sgn(vd,brl)} pago vs. pedido</i></div></div>
-<div class="card noprint" style="margin-top:12px"><h3>Lançar pedido de compra</h3><div class="row" style="align-items:stretch"><label class="drop" style="flex:1;min-width:280px;flex-direction:row;color:var(--ink);font-size:14px" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');lerPDF(event.dataTransfer.files[0])"><input type="file" accept="application/pdf,.pdf" onchange="lerPDF(this.files[0]);this.value=''"><span style="font-size:34px">📄</span><span><b>Anexar PDF do pedido de compra</b>Clique para escolher ou arraste o arquivo aqui. A leitura acontece no seu navegador; o PDF não é enviado para lugar nenhum.</span></label><button class="ghost" onclick="novoPed()">Lançar sem PDF</button></div>${RAS?formRas():''}</div>
+<div class="card noprint" style="margin-top:12px"><h3>Lançar pedido de compra</h3><div class="row" style="align-items:stretch"><label class="drop" style="flex:1;min-width:280px;flex-direction:row;color:var(--ink);font-size:14px" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');lerPDF(event.dataTransfer.files[0])"><input type="file" accept="application/pdf,.pdf" onchange="lerPDF(this.files[0]);this.value=''"><span style="font-size:34px">📄</span><span><b>Anexar PDF do pedido de compra</b>Clique para escolher ou arraste o arquivo aqui. A leitura acontece no seu navegador; ${NUVEM?'o PDF (até 1,5 MB) fica guardado junto com o pedido no banco de dados':'o PDF não é enviado para lugar nenhum'}.</span></label><button class="ghost" onclick="novoPed()">Lançar sem PDF</button></div>${RAS?formRas():''}</div>
 <h3 style="margin:18px 0 8px">Fornecedores</h3>${F.length?`<div class="rc">${F.map(cartaoForn).join('')}</div>`:'<p class="sub">Nenhum pedido lançado.</p>'}
 <div class="row" style="margin:18px 0 8px;align-items:center;justify-content:space-between"><h3 style="margin:0">Pedidos</h3><div class="row pw noprint" style="margin:0">${[['todos','Todos'],['abertos','Em aberto'],['atrasados','Atrasados'],['entregues','Entregues']].map(([k,t])=>`<button class="${PF===k?'':'ghost'}" onclick="PF='${k}';render()">${t}</button>`).join('')}</div></div>
 ${LL.length?`<div class="rc">${LL.map(x=>cartaoPed(x[0])).join('')}</div>`:'<p class="sub">Nenhum pedido neste filtro.</p>'}
@@ -442,17 +443,107 @@ ${LL.length?`<div class="rc">${LL.map(x=>cartaoPed(x[0])).join('')}</div>`:'<p c
 <li><b>Completo (In Full)</b>: recebido ≥ 98% do pedido (tolerância de 2% para variação de peso). Abaixo disso, o pedido segue em aberto até chegar o resto ou até você clicar em <i>Encerrar saldo</i>.</li>
 <li><b>No prazo (On Time)</b>: tudo chegou até a data prevista. <b>OTIF</b> = pedidos no prazo <u>e</u> completos ÷ pedidos já vencidos ou encerrados. Pedidos que ainda estão dentro do prazo não entram na conta.</li>
 <li><b>Variação de preço</b>: preço da nota fiscal (informado no recebimento) comparado ao preço do pedido.</li>
-<li>Os dados ficam salvos neste navegador (protótipo, sem servidor). Os pedidos marcados como <i>exemplo</i> são fictícios.${PED.some(p=>p.ex)?` <a href="javascript:void 0" class="noprint" onclick="tirarEx()">Apagar exemplos</a>`:''}</li></ul></div>`};
+<li>${NUVEM?'Os dados ficam salvos no banco de dados (Supabase); todos os usuários veem os mesmos pedidos.':'Os dados ficam salvos neste navegador (protótipo, sem servidor).'} Os pedidos marcados como <i>exemplo</i> são fictícios.${PED.some(p=>p.ex)?` <a href="javascript:void 0" class="noprint" onclick="tirarEx()">Apagar exemplos</a>`:''}</li></ul></div>`};
+
+/* ===== Banco de dados na nuvem (Supabase) =====
+   Preencha SB_URL e SB_KEY (Project URL e chave "anon public" do Supabase).
+   A chave anon pode ficar no site: quem protege os dados são as regras (RLS) do banco,
+   que só deixam ler e gravar quem entrou com e-mail e senha e está cadastrado em pcp_usuarios.
+   Com os dois vazios, o sistema funciona como antes (dados só neste navegador). */
+const SB_URL='',SB_KEY='';
+const NUVEM=!!(SB_URL&&SB_KEY&&window.supabase);
+let sb=null,nuvemOk=false,nuvemCanal=null,nuvemEst='',nuvemT=null,nuvemPend=false,nuvemId=null;const ULT={};
+if(SB_URL&&SB_KEY&&!window.supabase)console.warn('Biblioteca do Supabase não carregou; usando dados locais');
+/* dados "únicos" (uma linha cada) */
+const SING={
+ ops:[()=>OPs,v=>{OPs=v}],
+ paradas:[()=>paradas,v=>{paradas=v}],
+ feed:[()=>feed,v=>{feed=v}],
+ log:[()=>log,v=>{log=v}],
+ frm:[()=>frm,v=>{frm=v}],
+ mat:[()=>Object.fromEntries(Object.entries(M).map(([k,m])=>[k,m.est])),v=>{Object.entries(v||{}).forEach(([k,e])=>{if(M[k])M[k].est=e})}]};
+/* coleções: uma linha por pedido e uma por foto (PDFs e fotos são grandes) */
+const colAtual=()=>{const o={};PED.slice().reverse().forEach(p=>o['ped:'+p.id]=JSON.stringify(p));/* do mais antigo para o mais novo */Object.keys(FOTOS).forEach(k=>o['foto:'+k]=JSON.stringify({u:FOTOS[k]}));return o};
+function nuvemTxt(){return nuvemEst==='err'?'⚠️ Sem conexão com o banco':nuvemEst==='salv'?'☁️ Salvando…':'☁️ Dados salvos no banco'}
+function nuvemMarca(e){nuvemEst=e;const n=$('#nst');if(n)n.textContent=nuvemTxt()}
+async function nuvemGrava(rows,del){
+ nuvemMarca('salv');
+ try{
+  for(let i=0;i<rows.length;i+=5){const {error}=await sb.from('pcp_estado').upsert(rows.slice(i,i+5));if(error)throw error}
+  if(del.length){const {error}=await sb.from('pcp_estado').delete().in('chave',del);if(error)throw error}
+  nuvemMarca('');
+ }catch(e){console.error(e);nuvemMarca('err');toast('Não foi possível salvar no banco: '+(e.message||e));
+  rows.forEach(r=>delete ULT[r.chave])/* tenta de novo na próxima alteração */}
+}
+/* chamado depois de cada tela desenhada: grava o que mudou nos dados únicos */
+function nuvemSing(){if(!NUVEM||!nuvemOk)return;clearTimeout(nuvemT);nuvemT=setTimeout(()=>{
+ const rows=[];Object.entries(SING).forEach(([k,[g]])=>{const t=JSON.stringify(g());if(ULT[k]!==t){ULT[k]=t;rows.push({chave:k,dados:JSON.parse(t)})}});
+ if(rows.length)nuvemGrava(rows,[])},500)}
+/* chamado quando pedidos ou fotos são salvos */
+function nuvemCol(){if(!NUVEM||!nuvemOk)return;setTimeout(()=>{
+ const a=colAtual(),rows=[],del=[];
+ Object.entries(a).forEach(([k,t])=>{if(ULT[k]!==t){ULT[k]=t;rows.push({chave:k,dados:JSON.parse(t)})}});
+ Object.keys(ULT).filter(k=>/^(ped|foto):/.test(k)&&!(k in a)).forEach(k=>{delete ULT[k];del.push(k)});
+ if(rows.length||del.length)nuvemGrava(rows,del)},0)}
+/* aplica uma linha vinda do banco nos dados da tela */
+function nuvemAplica(k,d){
+ if(SING[k]){SING[k][1](d);return}
+ if(k.startsWith('ped:')){const id=k.slice(4),i=PED.findIndex(p=>String(p.id)===id);if(d==null){if(i>=0)PED.splice(i,1)}else if(i>=0)PED[i]=d;else PED.unshift(d);return}
+ if(k.startsWith('foto:')){const id=k.slice(5);if(d==null)delete FOTOS[id];else FOTOS[id]=d.u}}
+function nuvemRedesenha(){const a=document.activeElement;
+ if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#main').contains(a)){nuvemPend=true;return}/* não atrapalha quem está digitando */
+ nuvemPend=false;render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(nuvemPend)nuvemRedesenha()},300));
+async function nuvemCarrega(){
+ const linhas=[];for(let de=0;;de+=50){const {data,error}=await sb.from('pcp_estado').select('chave,dados').order('ordem',{ascending:true}).range(de,de+49);if(error)throw error;linhas.push(...data);if(data.length<50)break}
+ if(linhas.length){/* banco já tem dados: ele manda */
+  if(linhas.some(l=>l.chave==='colecoes')){PED.length=0;Object.keys(FOTOS).forEach(k=>delete FOTOS[k])}
+  linhas.forEach(l=>{nuvemAplica(l.chave,l.dados);ULT[l.chave]=JSON.stringify(SING[l.chave]?SING[l.chave][0]():l.chave.startsWith('foto:')?{u:FOTOS[l.chave.slice(5)]}:l.dados)})}
+ nuvemOk=true;
+ /* primeira vez (banco vazio) ou itens novos: envia o que está nesta tela */
+ if(!linhas.some(l=>l.chave==='colecoes'))await sb.from('pcp_estado').upsert({chave:'colecoes',dados:{v:1}});
+ nuvemCol();nuvemSing();
+ try{localStorage.setItem('pcpped',JSON.stringify(PED));localStorage.setItem('pcpfotos',JSON.stringify(FOTOS))}catch(e){}
+}
+function nuvemOuve(){
+ nuvemCanal=sb.channel('pcp').on('postgres_changes',{event:'*',schema:'public',table:'pcp_estado'},ev=>{
+  const k=(ev.new&&ev.new.chave)||(ev.old&&ev.old.chave);if(!k||k==='colecoes')return;
+  if(ev.new&&ev.new.atualizado_por&&ev.new.atualizado_por===nuvemId)return;/* alteração feita por mim mesmo */
+  const d=ev.eventType==='DELETE'?null:ev.new.dados;
+  if(d==null){if(!(k in ULT))return;delete ULT[k]}
+  else{const t=JSON.stringify(d);if(ULT[k]===t)return;ULT[k]=t}
+  nuvemAplica(k,d);nuvemRedesenha()}).subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')nuvemMarca('err')})}
+async function nuvemPerfil(){
+ const {data:{user}}=await sb.auth.getUser();if(!user)return null;nuvemId=user.id;
+ const {data,error}=await sb.from('pcp_usuarios').select('usuario').eq('id',user.id).maybeSingle();
+ if(error)throw error;return data&&USERS[data.usuario]?data.usuario:null}
+async function nuvemEntrou(){
+ const u=await nuvemPerfil();
+ if(!u){await sb.auth.signOut();$('#le').textContent='Este e-mail ainda não tem acesso ao PCP. Peça ao administrador para cadastrá-lo.';return}
+ $('#le').textContent='Carregando dados…';
+ await nuvemCarrega();me=u;$('#le').textContent='';nuvemOuve();render()}
+async function entrarNuvem(){
+ const em=$('#lu').value.trim().toLowerCase(),pw=$('#ls').value;$('#le').textContent='Entrando…';
+ const {error}=await sb.auth.signInWithPassword({email:em,password:pw});
+ if(error){$('#le').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos':'Não foi possível entrar: '+error.message;return}
+ $('#ls').value='';
+ try{await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao ler o banco: '+(e.message||e)}}
+async function nuvemIniciar(){
+ sb=supabase.createClient(SB_URL,SB_KEY);
+ const d=$('#login .demo');if(d)d.innerHTML='<b>Acesso com e-mail e senha</b><br>Os dados ficam no banco de dados e todos os usuários veem as mesmas informações. Peça seu acesso ao administrador do PCP.';
+ const l=$('#lu');if(l){l.type='email';l.autocomplete='email';if(l.previousSibling)l.previousSibling.textContent='E-mail'}
+ render();
+ try{const {data:{session}}=await sb.auth.getSession();if(session)await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao conectar ao banco: '+(e.message||e)}}
 
 function render(keep){const lg=$('#login'),ap=$('#app');if(!me){lg.style.display='flex';ap.style.display='none';return}
 lg.style.display='none';ap.style.display='';const U=USERS[me];
-$('#usr').innerHTML=`<b>${U.nome}</b><br>Área: ${U.area}<br><button onclick="sair()">Sair</button>`;
+$('#usr').innerHTML=`<b>${U.nome}</b><br>Área: ${U.area}<br>${NUVEM?`<span id="nst" style="font-size:11px">${nuvemTxt()}</span><br>`:''}<button onclick="sair()">Sair</button>`;
 document.querySelectorAll('aside a').forEach(a=>a.style.display=U.v.includes(a.dataset.v)?'':'none');
 let v=location.hash.slice(1);if(!V[v]||!U.v.includes(v))v=U.v[0];
 document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
 $('#main').innerHTML=V[v]();if(keep){const b=$('#fb');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}}
-if(v==='calculo'&&keep==='c'){}}
-window.addEventListener('hashchange',()=>render());render();
+if(v==='calculo'&&keep==='c'){}nuvemSing()}
+window.addEventListener('hashchange',()=>render());if(NUVEM){me=null;nuvemIniciar()}else render();
 </script>
 </body>
 </html>
