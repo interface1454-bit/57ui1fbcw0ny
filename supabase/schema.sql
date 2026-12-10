@@ -73,6 +73,41 @@ do $$ begin
   end if;
 end $$;
 
+-- 5) Admin: apagar dados de teste.
+--    A senha fica guardada só no banco (criptografada), nunca no site.
+--    Só quem está logado e cadastrado consegue tentar, e o servidor confere a senha.
+create extension if not exists pgcrypto with schema extensions;
+create table if not exists public.pcp_admin (
+  id         int primary key default 1 check (id = 1),
+  senha_hash text not null
+);
+alter table public.pcp_admin enable row level security;   -- sem regras: ninguém lê pelo site
+revoke all on public.pcp_admin from anon, authenticated;
+
+create or replace function public.pcp_apagar_dados(senha text, grupos text[]) returns integer
+  language plpgsql security definer set search_path = public, extensions
+as $$
+declare n integer;
+begin
+  if not public.pcp_autorizado() then raise exception 'Sem acesso ao PCP'; end if;
+  if not exists (select 1 from public.pcp_admin where senha_hash = extensions.crypt(senha, senha_hash)) then
+    perform pg_sleep(1);
+    raise exception 'Senha de administrador incorreta';
+  end if;
+  delete from public.pcp_estado
+   where ('pedidos'  = any(grupos) and chave like 'ped:%')
+      or ('fotos'    = any(grupos) and chave like 'foto:%')
+      or ('producao' = any(grupos) and chave in ('ops','paradas','feed','log'));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.pcp_apagar_dados(text, text[]) from public, anon;
+grant execute on function public.pcp_apagar_dados(text, text[]) to authenticated;
+
+-- Definir ou trocar a senha de admin (rode só no SQL Editor, troque SUA_SENHA; não salve a senha em arquivo):
+-- insert into public.pcp_admin (id, senha_hash) values (1, extensions.crypt('SUA_SENHA', extensions.gen_salt('bf')))
+--   on conflict (id) do update set senha_hash = excluded.senha_hash;
+
 -- =====================================================================
 -- 4) Dar acesso a uma pessoa (repita para cada uma):
 --    a) Authentication > Users > Add user > Create new user

@@ -20,8 +20,18 @@ login de demonstração e dados só no navegador. Com os dois preenchidos, ele p
 
    Áreas: `pcp`, `comercial`, `compras`, `qualidade`, `manutencao`, `producao`.
 5. **Project Settings → API**: copie a **Project URL** e a chave **anon public**
-   e coloque em `SB_URL` e `SB_KEY` no `index.html`.
+   e coloque em `SB_URL` e `SB_KEY` no `index.html` (a URL deste projeto já está lá).
    Nunca coloque a chave `service_role` no site.
+
+6. Senha da aba **Admin** (apagar dados de teste): no SQL Editor rode, trocando a senha:
+
+   ```sql
+   insert into public.pcp_admin (id, senha_hash)
+     values (1, extensions.crypt('SUA_SENHA', extensions.gen_salt('bf')))
+     on conflict (id) do update set senha_hash = excluded.senha_hash;
+   ```
+
+   A senha fica só no banco, criptografada. Não grave a senha em nenhum arquivo do site.
 
 ## Segurança
 

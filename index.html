@@ -154,6 +154,7 @@ button{cursor:pointer;background:var(--red);color:#fff;border:0;font-weight:600}
 <a href="#pedidos" data-v="pedidos">Pedidos de compra (OTIF)</a>
 <a href="#areas" data-v="areas">Integração entre áreas</a>
 <a href="#relatorios" data-v="relatorios">Relatórios</a>
+<a href="#admin" data-v="admin">Admin</a>
 </aside>
 <main id="main"></main>
 </div>
@@ -186,7 +187,7 @@ let feed=[
 {a:'Manutenção',t:'Preventiva do forno de Suínos agendada para sábado, 6h.',h:'10:02'},
 {a:'Logística',t:'Expedição de Lagarto Bovino sai às 14h; confirmar disponibilidade.',h:'11:40'}];
 let log=[],me=null,calc={cod:'03.01.01.001',mp:9225},fq={t:'',g:'',e:''};
-const ALL=['painel','plano','ordens','formulario','calculo','produtos','fotos','apontamento','materiais','pedidos','areas','relatorios'];
+const ALL=['painel','plano','ordens','formulario','calculo','produtos','fotos','apontamento','materiais','pedidos','areas','relatorios','admin'];
 const USERS={pcp:{s:'pcp123',nome:'Usuário PCP',area:'PCP',v:ALL},comercial:{s:'com123',nome:'Usuário Comercial',area:'Comercial',v:['painel','plano','produtos','fotos','areas','relatorios']},compras:{s:'cmp123',nome:'Usuário Compras',area:'Compras',v:['painel','materiais','pedidos','areas','relatorios']},qualidade:{s:'qld123',nome:'Usuário Qualidade',area:'Qualidade',v:['painel','ordens','formulario','produtos','areas','relatorios']},manutencao:{s:'man123',nome:'Usuário Manutenção',area:'Manutenção',v:['painel','apontamento','areas']},producao:{s:'prd123',nome:'Operador de Produção',area:'Produção',v:['apontamento','formulario','areas']}};
 try{const u=sessionStorage.getItem('pcpu');if(u&&USERS[u])me=u}catch(e){}
 const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('pt-BR'),f1=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}),pct=n=>(n*100).toFixed(1).replace('.',',')+'%';
@@ -450,7 +451,7 @@ ${LL.length?`<div class="rc">${LL.map(x=>cartaoPed(x[0])).join('')}</div>`:'<p c
    A chave anon pode ficar no site: quem protege os dados são as regras (RLS) do banco,
    que só deixam ler e gravar quem entrou com e-mail e senha e está cadastrado em pcp_usuarios.
    Com os dois vazios, o sistema funciona como antes (dados só neste navegador). */
-const SB_URL='',SB_KEY='';
+const SB_URL='https://hguergtcflbezdidvwyl.supabase.co',SB_KEY='';
 const NUVEM=!!(SB_URL&&SB_KEY&&window.supabase);
 let sb=null,nuvemOk=false,nuvemCanal=null,nuvemEst='',nuvemT=null,nuvemPend=false,nuvemId=null;const ULT={};
 if(SB_URL&&SB_KEY&&!window.supabase)console.warn('Biblioteca do Supabase não carregou; usando dados locais');
@@ -487,7 +488,7 @@ function nuvemCol(){if(!NUVEM||!nuvemOk)return;setTimeout(()=>{
  if(rows.length||del.length)nuvemGrava(rows,del)},0)}
 /* aplica uma linha vinda do banco nos dados da tela */
 function nuvemAplica(k,d){
- if(SING[k]){SING[k][1](d);return}
+ if(SING[k]){if(d!=null)SING[k][1](d);return}/* apagado: espera a versão vazia que o admin grava */
  if(k.startsWith('ped:')){const id=k.slice(4),i=PED.findIndex(p=>String(p.id)===id);if(d==null){if(i>=0)PED.splice(i,1)}else if(i>=0)PED[i]=d;else PED.unshift(d);return}
  if(k.startsWith('foto:')){const id=k.slice(5);if(d==null)delete FOTOS[id];else FOTOS[id]=d.u}}
 function nuvemRedesenha(){const a=document.activeElement;
@@ -510,7 +511,7 @@ function nuvemOuve(){
   const k=(ev.new&&ev.new.chave)||(ev.old&&ev.old.chave);if(!k||k==='colecoes')return;
   if(ev.new&&ev.new.atualizado_por&&ev.new.atualizado_por===nuvemId)return;/* alteração feita por mim mesmo */
   const d=ev.eventType==='DELETE'?null:ev.new.dados;
-  if(d==null){if(!(k in ULT))return;delete ULT[k]}
+  if(d==null){if(!(k in ULT))return;if(SING[k])return;/* bloco único apagado: espera a versão vazia */delete ULT[k]}
   else{const t=JSON.stringify(d);if(ULT[k]===t)return;ULT[k]=t}
   nuvemAplica(k,d);nuvemRedesenha()}).subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')nuvemMarca('err')})}
 async function nuvemPerfil(){
@@ -534,6 +535,39 @@ async function nuvemIniciar(){
  const l=$('#lu');if(l){l.type='email';l.autocomplete='email';if(l.previousSibling)l.previousSibling.textContent='E-mail'}
  render();
  try{const {data:{session}}=await sb.auth.getSession();if(session)await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao conectar ao banco: '+(e.message||e)}}
+
+/* ===== Admin: apagar dados de teste =====
+   No modo banco, quem confere a senha é o servidor (função pcp_apagar_dados); a senha não fica no site. */
+let ADM={ped:1,prod:1,fotos:0,ok:''};
+V.admin=()=>`<h2>Administração</h2><p class="sub">Apaga os dados de teste${NUVEM?' do banco de dados, para todos os usuários':' guardados neste navegador'}. Não dá para desfazer.</p>
+<div class="card" style="max-width:640px">
+<h3 style="margin-top:0">Apagar dados de teste</h3>
+<label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.ped?'checked':''} onchange="ADM.ped=this.checked?1:0"> Pedidos de compra e recebimentos (OTIF)</label>
+<label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.prod?'checked':''} onchange="ADM.prod=this.checked?1:0"> Ordens de produção, paradas, recados e histórico de apontamentos</label>
+<label style="display:block;margin:6px 0"><input type="checkbox" ${ADM.fotos?'checked':''} onchange="ADM.fotos=this.checked?1:0"> Fotos dos produtos</label>
+<label style="display:block;margin:14px 0 6px">Senha de administrador<br><input id="admS" type="password" autocomplete="off" style="max-width:260px" onkeydown="if(event.key==='Enter')admApagar()"></label>
+<button onclick="admApagar()" style="background:#b3261e;color:#fff">Apagar dados selecionados</button>
+<div id="admM" style="margin-top:10px;font-weight:600">${esc(ADM.ok)}</div>
+<p class="sub" style="margin-top:14px">O estoque de matéria-prima, o formulário de separação e o cadastro de produtos não são apagados.</p></div>`;
+function admLimpaLocal(){
+ if(ADM.ped){PED.length=0;Object.keys(ULT).filter(k=>k.startsWith('ped:')).forEach(k=>delete ULT[k])}
+ if(ADM.prod){OPs=[];paradas=[];feed=[];log=[];['ops','paradas','feed','log'].forEach(k=>delete ULT[k])}
+ if(ADM.fotos){Object.keys(FOTOS).forEach(k=>delete FOTOS[k]);Object.keys(ULT).filter(k=>k.startsWith('foto:')).forEach(k=>delete ULT[k])}
+ try{localStorage.setItem('pcpped',JSON.stringify(PED));localStorage.setItem('pcpfotos',JSON.stringify(FOTOS))}catch(e){}}
+async function admApagar(){
+ const s=$('#admS').value,m=$('#admM'),g=[ADM.ped&&'pedidos',ADM.prod&&'producao',ADM.fotos&&'fotos'].filter(Boolean);
+ if(!g.length){m.textContent='Marque pelo menos um item.';return}
+ if(!s){m.textContent='Digite a senha de administrador.';return}
+ if(!confirmarAdm(g))return;
+ if(NUVEM){m.textContent='Apagando…';
+  const {data,error}=await sb.rpc('pcp_apagar_dados',{senha:s,grupos:g});
+  if(error){m.textContent=/senha/i.test(error.message)?'Senha incorreta.':'Não foi possível apagar: '+error.message;return}
+  admLimpaLocal();ADM.ok=`Pronto: dados apagados no banco (${data} registro(s)).`}
+ else{if(s!=='Alpha'){m.textContent='Senha incorreta.';return}admLimpaLocal();ADM.ok='Pronto: dados apagados deste navegador.'}
+ render();ADM.ok=''}
+function confirmarAdm(g){/* 2 cliques em vez de caixa de diálogo */
+ if(confirmarAdm.k===g.join()&&Date.now()-confirmarAdm.t<8000){confirmarAdm.k='';return true}
+ confirmarAdm.k=g.join();confirmarAdm.t=Date.now();$('#admM').textContent='Tem certeza? Clique de novo em "Apagar dados selecionados" para confirmar.';return false}
 
 function render(keep){const lg=$('#login'),ap=$('#app');if(!me){lg.style.display='flex';ap.style.display='none';return}
 lg.style.display='none';ap.style.display='';const U=USERS[me];
