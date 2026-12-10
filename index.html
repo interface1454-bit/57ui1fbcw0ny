@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PCP Don Jaime – Protótipo</title>
-<meta name="claude:search" content="Protótipo de sistema de PCP (planejamento e controle da produção) para uma indústria de alimentos. Tem painel de indicadores, plano semanal, ordens de produção, apontamento digital, necessidade de matéria-prima e comunicação com outras áreas. Dados fictícios.">
+<meta name="claude:search" content="Protótipo de sistema de PCP (planejamento e controle da produção) para uma indústria de alimentos. Tem painel de indicadores, plano semanal, ordens de produção, apontamento digital, necessidade de matéria-prima, pedidos de compra com OTIF de fornecedores e comunicação com outras áreas. Dados fictícios.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f5f3f1;--card:#fff;--ink:#231f1f;--mut:#6f6866;--line:#e4dedb;--red:#c0211f;--redsoft:#fbe9e8;--ok:#1d7a46;--oksoft:#e3f3ea;--warn:#b86e00;--warnsoft:#fdf1dc;--blue:#2459a6;--bluesoft:#e4edf9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -116,6 +116,19 @@ button{cursor:pointer;background:var(--red);color:#fff;border:0;font-weight:600}
 .fs-sr span{flex:1;border-bottom:2px solid #000;min-height:24px;text-align:center;font-weight:400;font-size:15px;color:#1b3d8f}
 .fs-sr span.dt{display:flex;justify-content:space-between;color:#000;font-weight:700;font-size:15px}.fs-sr span.dt i{flex:1;font-style:normal;font-weight:400;color:#1b3d8f;text-align:center}
 @media print{@page{size:A4 landscape;margin:6mm}.fs-wrap{border:0;padding:0;border-radius:0;overflow:visible}.fs{min-width:0;width:100%;font-size:10px}.fs-t{font-size:10px}.fs-t td{height:16px}.fs-green{margin:10px 0 14px}.fs-mat{margin:14px 0 22px 4.3%}.fs-t .sm{font-size:8.5px}.fs-t .lg{font-size:12px}main{padding:0}}
+/* Pedidos de compra e OTIF */
+.drop{display:flex;align-items:center;gap:14px;border:2px dashed var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;background:var(--bg)}.drop:hover,.drop.on{border-color:var(--red);background:var(--redsoft)}.drop input{display:none}.drop b{display:block;font-size:16px;margin-bottom:2px}
+.rc{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+.rq{border-left:6px solid var(--mut)}.rq.ok{border-left-color:var(--ok)}.rq.at{border-left-color:var(--red)}.rq.wa{border-left-color:var(--warn)}.rq.bl{border-left-color:var(--blue)}
+.rq .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rq .hd small{display:block;color:var(--mut);font-size:12.5px}
+.rq table.mini{font-size:13px;margin-top:8px}.rq table.mini td{padding:4px 2px}
+.st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.st4>div{background:var(--bg);border-radius:8px;padding:7px 9px;min-width:0}.st4 span{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;font-weight:600;letter-spacing:.02em}.st4 b{font-size:16px;display:block;line-height:1.25;overflow-wrap:anywhere}.st4 i{font-style:normal;font-size:11.5px;color:var(--mut);display:block}
+.otif{font-size:38px;font-weight:800;line-height:1}
+.rl{list-style:none;padding:0;margin:8px 0 4px;font-size:13px}.rl li{display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:4px 0}.rl a{color:var(--mut);text-decoration:none;font-size:16px}
+.rq details summary{cursor:pointer;color:var(--red);font-weight:600;font-size:14px;margin:6px 0}
+.tg-ok{background:var(--oksoft);color:var(--ok)}.tg-at{background:var(--redsoft);color:var(--red)}.tg-wa{background:var(--warnsoft);color:var(--warn)}.tg-bl{background:var(--bluesoft);color:var(--blue)}
+.rq .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.rq .acts button{padding:5px 10px;font-size:13px}
+@media(max-width:760px){.rc{grid-template-columns:1fr}.st4{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -138,6 +151,7 @@ button{cursor:pointer;background:var(--red);color:#fff;border:0;font-weight:600}
 <a href="#fotos" data-v="fotos">Fotos dos produtos</a>
 <a href="#apontamento" data-v="apontamento">Apontamento</a>
 <a href="#materiais" data-v="materiais">Matéria-prima (MRP)</a>
+<a href="#pedidos" data-v="pedidos">Pedidos de compra (OTIF)</a>
 <a href="#areas" data-v="areas">Integração entre áreas</a>
 <a href="#relatorios" data-v="relatorios">Relatórios</a>
 </aside>
@@ -171,8 +185,8 @@ let feed=[
 {a:'Manutenção',t:'Preventiva do forno de Suínos agendada para sábado, 6h.',h:'10:02'},
 {a:'Logística',t:'Expedição de Lagarto Bovino sai às 14h; confirmar disponibilidade.',h:'11:40'}];
 let log=[],me=null,calc={cod:'03.01.01.001',mp:9225},fq={t:'',g:'',e:''};
-const ALL=['painel','plano','ordens','formulario','calculo','produtos','fotos','apontamento','materiais','areas','relatorios'];
-const USERS={pcp:{s:'pcp123',nome:'Usuário PCP',area:'PCP',v:ALL},comercial:{s:'com123',nome:'Usuário Comercial',area:'Comercial',v:['painel','plano','produtos','fotos','areas','relatorios']},compras:{s:'cmp123',nome:'Usuário Compras',area:'Compras',v:['painel','materiais','areas','relatorios']},qualidade:{s:'qld123',nome:'Usuário Qualidade',area:'Qualidade',v:['painel','ordens','formulario','produtos','areas','relatorios']},manutencao:{s:'man123',nome:'Usuário Manutenção',area:'Manutenção',v:['painel','apontamento','areas']},producao:{s:'prd123',nome:'Operador de Produção',area:'Produção',v:['apontamento','formulario','areas']}};
+const ALL=['painel','plano','ordens','formulario','calculo','produtos','fotos','apontamento','materiais','pedidos','areas','relatorios'];
+const USERS={pcp:{s:'pcp123',nome:'Usuário PCP',area:'PCP',v:ALL},comercial:{s:'com123',nome:'Usuário Comercial',area:'Comercial',v:['painel','plano','produtos','fotos','areas','relatorios']},compras:{s:'cmp123',nome:'Usuário Compras',area:'Compras',v:['painel','materiais','pedidos','areas','relatorios']},qualidade:{s:'qld123',nome:'Usuário Qualidade',area:'Qualidade',v:['painel','ordens','formulario','produtos','areas','relatorios']},manutencao:{s:'man123',nome:'Usuário Manutenção',area:'Manutenção',v:['painel','apontamento','areas']},producao:{s:'prd123',nome:'Operador de Produção',area:'Produção',v:['apontamento','formulario','areas']}};
 try{const u=sessionStorage.getItem('pcpu');if(u&&USERS[u])me=u}catch(e){}
 const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('pt-BR'),f1=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}),pct=n=>(n*100).toFixed(1).replace('.',',')+'%';
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -238,7 +252,7 @@ V.apontamento=()=>{const ab=OPs.filter(o=>o.st==='Em produção'||o.st==='Libera
 <div class="card" style="margin-top:12px"><h3>Últimos registros</h3><ul class="feed">${log.map(x=>`<li>${x}</li>`).join('')||'<li style="color:var(--mut)">Nenhum registro nesta sessão.</li>'}</ul></div>`};
 function apont(){const o=OPs.find(x=>x.id===$('#aO').value),p=+$('#aP').value||0,r=+$('#aR').value||0;if(p<=0)return toast('Informe o produzido');o.pr+=p;o.rf+=r;o.st='Em produção';if(o.pr>=o.qtd){o.st='Concluída';feed.unshift({a:'Logística',t:`${o.id} concluída: ${fmt(o.pr)} kg de ${P[o.sku].n} disponíveis para expedição.`,h:now()})}log.unshift(`${now()} · ${o.id} · +${fmt(p)} kg (refugo ${fmt(r)} kg)`);toast('Produção registrada');render()}
 function parar(){const s=$('#paL').value,m=+$('#paM').value||0,r=$('#paR').value;paradas.push({s,min:m,mot:r,d:HOJE});log.unshift(`${now()} · ${s} parado ${m} min · ${r}`);if(r==='Quebra de equipamento')feed.unshift({a:'Manutenção',t:`Chamado automático: ${s} parado por quebra (${m} min).`,h:now()});if(r==='Falta de matéria-prima')feed.unshift({a:'Compras',t:`${s} parado por falta de matéria-prima. Urgência.`,h:now()});toast('Parada registrada');render()}
-V.materiais=()=>{const n=need();return `<h2>Necessidade de matéria-prima</h2><p class="sub">MP = acabado ÷ (1 − % total) das OPs abertas. Estoques são ilustrativos: edite os valores.</p><div class="card sc"><table><tr><th>Material</th><th>Estoque (kg)</th><th>Necessário</th><th>Saldo</th><th class="noprint"></th></tr>${Object.keys(M).map(k=>{const s=M[k].est-n[k];return `<tr><td>${imgM(k)}${M[k].n}</td><td><input type="number" value="${M[k].est}" style="width:100px" onchange="M['${k}'].est=+this.value||0;render()"></td><td>${fmt(n[k])}</td><td class="${s<0?'bad':'good'}"><b>${fmt(s)}</b></td><td class="noprint">${s<0?`<button onclick="comprar('${k}',${Math.ceil(-s)})">Solicitar compra</button>`:'<span class="good">OK</span>'}</td></tr>`}).join('')}</table></div>`};
+V.materiais=()=>{const n=need();return `<h2>Necessidade de matéria-prima</h2><p class="sub">MP = acabado ÷ (1 − % total) das OPs abertas. Estoques são ilustrativos: edite os valores.</p><div class="alert noprint" style="background:var(--bluesoft)">Pedidos de compra, recebimentos parciais e OTIF dos fornecedores ficam em <a href="#pedidos"><b>Pedidos de compra (OTIF)</b></a>.</div><div class="card sc"><table><tr><th>Material</th><th>Estoque (kg)</th><th>Necessário</th><th>Saldo</th><th class="noprint"></th></tr>${Object.keys(M).map(k=>{const s=M[k].est-n[k];return `<tr><td>${imgM(k)}${M[k].n}</td><td><input type="number" value="${M[k].est}" style="width:100px" onchange="M['${k}'].est=+this.value||0;render()"></td><td>${fmt(n[k])}</td><td class="${s<0?'bad':'good'}"><b>${fmt(s)}</b></td><td class="noprint">${s<0?`<button onclick="comprar('${k}',${Math.ceil(-s)})">Solicitar compra</button>`:'<span class="good">OK</span>'}</td></tr>`}).join('')}</table></div>`};
 function comprar(k,q){feed.unshift({a:'Compras',t:`Solicitação de ${fmt(q)} kg de ${M[k].n} (origem: PCP).`,h:now()});toast('Solicitação enviada a Compras');render()}
 V.areas=()=>`<h2>Integração entre áreas</h2><p class="sub">Todas as áreas no mesmo lugar, com histórico, em vez de papel e recado.</p><div class="grid c2"><div class="card noprint"><h3>Nova mensagem / demanda</h3><div class="row"><label>Para a área<select id="fA">${['Comercial','Compras','Qualidade','Manutenção','Logística','Almoxarifado','PCP','Produção'].map(a=>`<option>${a}</option>`).join('')}</select></label></div><textarea id="fT" rows="3" style="width:100%" placeholder="Ex.: pedido urgente de Lombo Suíno Assado"></textarea><div class="row" style="margin-top:8px"><button onclick="msg()">Enviar</button><button class="ghost" onclick="urgente()">Simular pedido urgente do Comercial</button></div></div>
 <div class="card"><h3>Quem usa o quê</h3><table><tr><td><b>Comercial</b></td><td>pedidos e prazos</td></tr><tr><td><b>Compras</b></td><td>faltas de MP</td></tr><tr><td><b>Qualidade</b></td><td>liberação de lotes, SIF</td></tr><tr><td><b>Manutenção</b></td><td>chamados de parada</td></tr><tr><td><b>Logística</b></td><td>produto pronto</td></tr></table></div></div>
@@ -304,11 +318,132 @@ const a=ks.map((x,i)=>[x,i]);return `<h2>Fotos dos produtos</h2><p class="sub">$
 <h3>Cortes (SKUs)</h3><div class="pg">${a.filter(([x])=>x.k[0]==='c').map(([x,i])=>card(x,i)).join('')}</div>
 <h3 style="margin-top:18px">Matéria-prima das carnes</h3><div class="pg">${a.filter(([x])=>x.k[0]==='m').map(([x,i])=>card(x,i)).join('')}</div>`};
 let rep='prod';
-V.relatorios=()=>{const n=need(),R={prod:['Produção por OP',['OP','Produto','SIF','Acabado (kg)','Produzido (kg)','Refugo (kg)','Aderência'],OPs.map(o=>[o.id,P[o.sku].n,P[o.sku].sif||'—',o.qtd,o.pr,o.rf,pct(o.pr/o.qtd)])],par:['Paradas',['Setor','Minutos','Motivo'],paradas.map(p=>[p.s,p.min,p.mot])],mp:['Necessidade de MP',['Material','Estoque (kg)','Necessário (kg)','Saldo (kg)'],Object.keys(M).map(k=>[M[k].n,fmt(M[k].est),fmt(n[k]),fmt(M[k].est-n[k])])]};
+V.relatorios=()=>{const n=need(),R={prod:['Produção por OP',['OP','Produto','SIF','Acabado (kg)','Produzido (kg)','Refugo (kg)','Aderência'],OPs.map(o=>[o.id,P[o.sku].n,P[o.sku].sif||'—',o.qtd,o.pr,o.rf,pct(o.pr/o.qtd)])],par:['Paradas',['Setor','Minutos','Motivo'],paradas.map(p=>[p.s,p.min,p.mot])],mp:['Necessidade de MP',['Material','Estoque (kg)','Necessário (kg)','Saldo (kg)'],Object.keys(M).map(k=>[M[k].n,fmt(M[k].est),fmt(n[k]),fmt(M[k].est-n[k])])],otif:['OTIF por fornecedor',['Fornecedor','CNPJ','Pedidos','Avaliados','No prazo','Completo','OTIF','Falta entregar','Atraso atual (dias)','Variação de preço'],fornecedores().map(f=>[f.forn,f.cnpj||'—',f.ped,f.n,f.n?pct(f.ot):'—',f.n?pct(f.inf):'—',f.n?pct(f.otif):'—',brl(f.fv),String(f.atrA),pc1(f.vpc)])]};
 const r=R[rep],k=kpis();window._csv=[r[1],...r[2]].map(l=>l.join(';')).join('\n');
-return `<h2>Relatórios</h2><p class="sub">Gerados na hora, sem papel. Para PDF, use a impressão do navegador (Ctrl+P).</p><div class="row noprint"><label>Relatório<select onchange="rep=this.value;render()">${opt([['prod','Produção por OP'],['par','Paradas'],['mp','Necessidade de MP']],rep)}</select></label><button class="ghost" onclick="copiar()">Copiar como CSV</button><button class="ghost" onclick="window.print()">Imprimir / PDF</button></div>
+return `<h2>Relatórios</h2><p class="sub">Gerados na hora, sem papel. Para PDF, use a impressão do navegador (Ctrl+P).</p><div class="row noprint"><label>Relatório<select onchange="rep=this.value;render()">${opt([['prod','Produção por OP'],['par','Paradas'],['mp','Necessidade de MP'],['otif','OTIF por fornecedor']],rep)}</select></label><button class="ghost" onclick="copiar()">Copiar como CSV</button><button class="ghost" onclick="window.print()">Imprimir / PDF</button></div>
 <div class="card"><h3>${r[0]} · semana 07–11/12/2026</h3><p style="color:var(--mut);margin:0 0 8px">Aderência ${pct(k.ader)} · Refugo ${pct(k.ref)} · OEE ${pct(k.oee)}</p><div class="sc"><table><tr>${r[1].map(h=>`<th>${h}</th>`).join('')}</tr>${r[2].map(l=>`<tr>${l.map(c=>`<td>${typeof c==='number'?fmt(c):esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></div>`};
 async function copiar(){try{await navigator.clipboard.writeText(window._csv);toast('CSV copiado')}catch(e){toast('Não foi possível copiar')}}
+/* ===== Pedidos de compra de matéria-prima + OTIF de fornecedores ===== */
+/* SUPOSIÇÃO: até 2% a menos que o pedido conta como entrega completa (carne é vendida por peso, ex.: "+ - 432 KG") */
+const TOL=0.02;
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dBR=s=>s?s.split('-').reverse().join('/'):'—';
+const brISO=s=>{const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+const dias=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const nBR=s=>{s=String(s==null?'':s).trim().replace(/\s/g,'');if(s.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const q2=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
+const sgn=(n,t)=>(n>0.00001?'+':n<-0.00001?'−':'')+t(Math.abs(n));
+const pc1=n=>sgn(n*100,x=>x.toFixed(1).replace('.',',')+'%');
+const tCase=s=>String(s).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+function pedEx(){/* exemplos fictícios, só para a tela não começar vazia */
+const F1=['FRIGORÍFICO EXEMPLO AVES LTDA (fictício)','00.000.000/0001-91'],F2=['SUÍNOS EXEMPLO S.A. (fictício)','00.000.000/0002-72'];
+return[
+{id:'ex1',ex:1,num:'900101',emi:'2026-11-27',comp:'Tiago',forn:F1[0],cnpj:F1[1],cod:'',prev:'2026-12-03',itens:[{prod:'PEITO DE FRANGO CONGELADO',cp:'',un:'KG',q:5000,p:12.5}],rec:[{d:'2026-12-03',i:0,q:2500,p:12.5,nf:'10021'},{d:'2026-12-07',i:0,q:2400,p:12.9,nf:'10088'}],fech:0},
+{id:'ex2',ex:1,num:'900102',emi:'2026-12-02',comp:'Tiago',forn:F1[0],cnpj:F1[1],cod:'',prev:'2026-12-09',itens:[{prod:'COXA E SOBRECOXA CONGELADA',cp:'',un:'KG',q:3000,p:9.8}],rec:[{d:'2026-12-09',i:0,q:1500,p:10.1,nf:'10130'}],fech:0},
+{id:'ex3',ex:1,num:'900103',emi:'2026-11-28',comp:'Tiago',forn:F2[0],cnpj:F2[1],cod:'',prev:'2026-12-05',itens:[{prod:'PERNIL SUÍNO SEM OSSO',cp:'',un:'KG',q:2000,p:15.8}],rec:[{d:'2026-12-04',i:0,q:2000,p:15.8,nf:'5531'}],fech:0},
+{id:'ex4',ex:1,num:'900104',emi:'2026-12-08',comp:'Tiago',forn:F2[0],cnpj:F2[1],cod:'',prev:'2026-12-16',itens:[{prod:'PALETA SUÍNA SEM OSSO',cp:'',un:'KG',q:1200,p:13.4}],rec:[],fech:0}]}
+let PED=null;try{PED=JSON.parse(localStorage.getItem('pcpped')||'null')}catch(e){}
+if(!Array.isArray(PED))PED=pedEx();
+let RAS=null,PF='todos',DEL=null;
+function salvarPed(){try{localStorage.setItem('pcpped',JSON.stringify(PED))}catch(e){try{localStorage.setItem('pcpped',JSON.stringify(PED.map(p=>({...p,pdf:null}))));toast('Pedido salvo, mas o PDF é grande demais para guardar neste navegador')}catch(e2){toast('Não foi possível salvar neste navegador')}}}
+/* Cálculos de um pedido */
+function pc(p){const H=hojeISO();let tq=0,tr=0,fv=0,vp=0,vr=0;
+const it=p.itens.map((x,i)=>{const r=p.rec.filter(r=>r.i===i),rq=r.reduce((s,r)=>s+r.q,0),rv=r.reduce((s,r)=>s+r.q*r.p,0),f=Math.max(0,x.q-rq);tq+=x.q;tr+=rq;fv+=f*x.p;vp+=rq*x.p;vr+=rv;return{...x,rq,f,pm:rq?rv/rq:null,ok:rq>=x.q*(1-TOL)}});
+const comp=it.every(x=>x.ok),ult=p.rec.reduce((m,r)=>r.d>m?r.d:m,''),fim=comp||!!p.fech;
+const atr=fim?Math.max(0,ult?dias(p.prev,ult):0):Math.max(0,dias(p.prev,H));
+const ot=fim&&!!ult&&ult<=p.prev,elig=fim||H>p.prev;
+const st=comp?(ot?['Entregue no prazo','ok']:['Entregue com atraso','wa']):p.fech?['Encerrado incompleto','wa']:H>p.prev?['Atrasado','at']:tr>0?['Parcial, no prazo','bl']:['Em aberto','bl'];
+const un=[...new Set(it.map(x=>x.un))];
+const fr=it.reduce((s,x)=>s+x.f,0);return{it,tq,tr,fv:fim?0:fv,fvr:fv,vp,vr,vd:vr-vp,vpc:vp?vr/vp-1:0,comp,ult,fim,atr,ot,elig,hit:comp&&ot,st,un:un.length===1?un[0]:'',aberto:!fim,falta:fim?0:fr,faltou:fr,resta:dias(H,p.prev)}}
+const chave=p=>p.cnpj||norm(p.forn);
+function fornecedores(){const g={};PED.forEach(p=>{const k=chave(p),c=pc(p);(g[k]=g[k]||{forn:p.forn,cnpj:p.cnpj,L:[]}).L.push([p,c])});
+return Object.values(g).map(f=>{const el=f.L.filter(x=>x[1].elig),n=el.length,ab=f.L.filter(x=>x[1].aberto);const vp=f.L.reduce((s,x)=>s+x[1].vp,0),vr=f.L.reduce((s,x)=>s+x[1].vr,0);
+return{...f,n,ped:f.L.length,ab:ab.length,otif:n?el.filter(x=>x[1].hit).length/n:null,ot:n?el.filter(x=>x[1].ot).length/n:null,inf:n?el.filter(x=>x[1].comp).length/n:null,fv:f.L.reduce((s,x)=>s+x[1].fv,0),atrA:Math.max(0,...ab.map(x=>x[1].atr)),atrM:(()=>{const e=f.L.filter(x=>x[1].fim&&x[1].atr>0);return e.length?e.reduce((s,x)=>s+x[1].atr,0)/e.length:0})(),vd:vr-vp,vpc:vp?vr/vp-1:0}}).sort((a,b)=>(a.otif??2)-(b.otif??2))}
+const corOT=v=>v==null?'':v>=.95?'good':v>=.8?'':'bad';
+/* Leitura do PDF no navegador (pdf.js). Primeiro a cópia do site, depois a CDN. */
+let PDFJS=null;
+async function pdfLib(){if(PDFJS)return PDFJS;const fontes=[['vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'],['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs']];
+for(const [m,w] of fontes){try{const L=await import(new URL(m,location.href).href);L.GlobalWorkerOptions.workerSrc=new URL(w,location.href).href;return PDFJS=L}catch(e){console.warn('pdf.js indisponível em',m,e)}}throw new Error('pdf.js não carregou')}
+async function pdfLinhas(buf){const L=await pdfLib(),doc=await L.getDocument({data:buf}).promise,out=[];
+for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent();
+const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.transform[3])||8}));
+const ls=[];it.forEach(i=>{let l=ls.find(l=>Math.abs(l.y-i.y)<2.5);if(!l)ls.push(l={y:i.y,a:[]});l.a.push(i)});ls.sort((a,b)=>b.y-a.y);
+ls.forEach(l=>{l.a.sort((a,b)=>a.x-b.x);let t='',e=null;l.a.forEach(i=>{if(e!=null){const g=i.x-e;t+=g>i.h*1.5?'   ':g>i.h*.15?' ':''}t+=i.s;e=i.x+i.w});out.push(t)})}
+return out}
+function lerPedido(ls){const T=ls.join('\n'),g=(re,s)=>{const m=re.exec(s||T);return m?m[1].trim():''};
+const iF=T.search(/\bFORNECEDOR\b/i),iFat=T.search(/FATURAR\s+PARA/i),B=iF>=0?T.slice(iF,iFat>iF?iFat:undefined):T;
+const num=g(/PEDIDO\s+DE\s+COMPRA\s*(?:N[º°o.]*\s*)?:?\s*(\d+)/i)||g(/PEDIDO\s*N[º°o.]*\s*:?\s*(\d+)/i);
+const prev=brISO(g(/DATA\s+DE\s+ENTREGA\s*:?\s*(\d{2}\/\d{2}\/\d{4})/i)||g(/D(?:t|ata)\.?\s*(?:de\s*)?Entrega[.:\s]*(\d{2}\/\d{2}\/\d{4})/i)||g(/PREVIS[ÃA]O[^\d]{0,30}(\d{2}\/\d{2}\/\d{4})/i));
+const emi=brISO(g(/FEITO\s+POR[\s\S]{0,40}?(\d{2}\/\d{2}\/\d{4})/i)||g(/EMISS[ÃA]O[.:\s]*(\d{2}\/\d{2}\/\d{4})/i)||(T.match(/\d{2}\/\d{2}\/\d{4}/)||[''])[0]);
+let comp=g(/FEITO\s+POR\s+([A-ZÀ-Úa-zà-ú][A-ZÀ-Úa-zà-ú ]*?)(?=\s+(?:DIA|EM|NO)\b|\s{2,}|\s*\n|\s*:|$)/i)||g(/COMPRADOR\s*\.*\s*:\s*([^\n]+?)(?:\s{3}|\n|$)/i);
+let forn=g(/Raz[ãa]o\s+Social\s*\.*\s*:\s*([^\n]+?)(?:\s{3}|\n|$)/i,B);const fl=/FORNECEDOR\s*\n\s*(\d{2,})\s+([^\n]+)/i.exec(B),cod=fl?fl[1]:'';if(!forn&&fl)forn=fl[2].trim();
+const CN=/(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})/;const cnpj=g(/(?:C\.?G\.?C|CNPJ)[.\s]*:?\s*(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})/i,B)||g(CN,B)||g(CN);
+const N='\\d{1,3}(?:\\.\\d{3})*,\\d{1,4}',reI=new RegExp(`^\\s*(${N})\\s+([A-Za-z]{1,4})\\s+(.+?)\\s+(${N})\\s+(${N})(?:\\s|$)`),itens=[];
+ls.forEach((l,k)=>{const m=reI.exec(l);if(!m)return;let d=m[3].trim(),cp='';const pt=d.split(/\s*--\s*/);if(pt.length>1&&/^\d[\d.]*$/.test(pt[0])){cp=pt.shift()}d=pt[0];
+const nx=ls[k+1]||'';if(nx&&!reI.test(nx)&&!/NOTAS|TOTA|OBSERVA|PESO|^\s*\d/i.test(nx)){const c=nx.split(/\s*--\s*|\s{3}/)[0].trim();if(c&&c.length<40)d+=' '+c}
+itens.push({prod:d.trim(),cp,un:m[2].toUpperCase(),q:nBR(m[1]),p:nBR(m[4])})});
+if(!itens.length){const pr=g(/PRODUTO\s*:\s*([^\n]+?)(?:\s{3}|\n|$)/i),p=nBR(g(new RegExp(`PRE[ÇC]O\\s*(?:UNIT[ÁA]RIO)?\\s*:?\\s*R?\\$?\\s*(${N})`,'i'))),q=nBR(g(new RegExp(`(${N})\\s*(?:KG|UN|CX|PC)\\b`,'i')));if(pr||p)itens.push({prod:pr,cp:'',un:'KG',q,p})}
+if(!itens.length)itens.push({prod:'',cp:'',un:'KG',q:0,p:0});
+if(/^[A-ZÀ-Ú ]+$/.test(comp))comp=tCase(comp);
+const r={num,emi,comp,forn,cod,cnpj,prev,itens};r.falt=[['num','nº do pedido'],['comp','comprador'],['forn','fornecedor'],['cnpj','CNPJ'],['prev','data prevista']].filter(([k])=>!r[k]).map(x=>x[1]);if(!itens[0].prod||!itens[0].q||!itens[0].p)r.falt.push('produto/quantidade/preço');return r}
+const fileURL=f=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=er;r.readAsDataURL(f)});
+async function lerPDF(f){if(!f)return;if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return toast('Escolha um arquivo PDF');toast('Lendo o PDF…');
+try{const buf=await f.arrayBuffer(),ls=await pdfLinhas(new Uint8Array(buf));RAS=lerPedido(ls);if(!ls.join('').trim())RAS.aviso='O PDF não tem texto (parece escaneado). Preencha os campos à mão.'}
+catch(e){console.error(e);RAS=lerPedido([]);RAS.aviso='Não consegui ler este PDF aqui ('+esc(e.message||e)+'). Preencha os campos à mão.'}
+RAS.pdfN=f.name;RAS.pdf=f.size<1.5e6?await fileURL(f).catch(()=>null):null;render();setTimeout(()=>{const e=$('#ras');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},50)}
+function novoPed(){RAS=lerPedido([]);RAS.falt=[];RAS.emi=hojeISO();render()}
+function rasIt(i,k,v){RAS.itens[i][k]=k==='q'||k==='p'?nBR(v):v;const t=$('#rt'+i);if(t)t.textContent=brl(RAS.itens[i].q*RAS.itens[i].p)}
+function lancar(){const r=RAS;if(!r.forn.trim())return toast('Informe o fornecedor');if(!r.prev)return toast('Informe a data prevista de entrega');
+const it=r.itens.filter(x=>x.prod.trim()&&x.q>0);if(!it.length)return toast('Informe produto e quantidade');
+if(r.num&&PED.some(p=>p.num===r.num&&chave(p)===(r.cnpj||norm(r.forn))))return toast('Este pedido já foi lançado');
+const p={id:'p'+Date.now(),num:r.num,emi:r.emi,comp:r.comp.trim(),forn:r.forn.trim(),cnpj:r.cnpj.trim(),cod:r.cod,prev:r.prev,itens:it,rec:[],fech:0,pdf:r.pdf||null,pdfN:r.pdfN||''};
+PED.unshift(p);salvarPed();feed.unshift({a:'Compras',t:`Pedido ${p.num||'s/ nº'} lançado: ${p.forn}, ${it.map(x=>q2(x.q)+' '+x.un+' de '+x.prod).join('; ')}, previsto ${dBR(p.prev)}${p.comp?' (comprador '+p.comp+')':''}.`,h:now()});RAS=null;toast('Pedido lançado');render()}
+function receber(id){const p=PED.find(x=>x.id===id),d=$('#rd_'+id).value,i=+($('#ri_'+id)?.value||0),q=nBR($('#rq_'+id).value),pr=nBR($('#rp_'+id).value),nf=$('#rn_'+id).value.trim();
+if(!d)return toast('Informe a data do recebimento');if(!(q>0))return toast('Informe a quantidade recebida');
+p.rec.push({d,i,q,p:pr||p.itens[i].p,nf});p.rec.sort((a,b)=>a.d<b.d?-1:1);salvarPed();const c=pc(p);
+feed.unshift({a:'Almoxarifado',t:`Recebido ${q2(q)} ${p.itens[i].un} de ${p.itens[i].prod} (pedido ${p.num||'s/ nº'}, ${p.forn})${nf?' · NF '+esc(nf):''}. ${c.comp?'Pedido completo.':'Falta '+q2(c.falta)+' '+(c.un||'')+'.'}`,h:now()});toast('Recebimento registrado');render()}
+function tirarRec(id,k){const p=PED.find(x=>x.id===id);p.rec.splice(k,1);salvarPed();render()}
+function encerrar(id){const p=PED.find(x=>x.id===id);p.fech=p.fech?0:1;p.fechD=hojeISO();salvarPed();render()}
+function excluirPed(id){if(DEL!==id){DEL=id;toast('Clique de novo em Excluir para confirmar');setTimeout(()=>{DEL=null},4000);return}PED=PED.filter(x=>x.id!==id);DEL=null;salvarPed();render()}
+function tirarEx(){PED=PED.filter(p=>!p.ex);salvarPed();render()}
+async function verPDF(id){const p=PED.find(x=>x.id===id);if(!p||!p.pdf)return;const b=await (await fetch(p.pdf)).blob();window.open(URL.createObjectURL(b),'_blank')}
+const st4=(t,b,i,c)=>`<div><span>${t}</span><b class="${c||''}">${b}</b><i>${i}</i></div>`;
+function cartaoPed(p){const c=pc(p),H=hojeISO(),u=c.un?' '+c.un:'',x1=c.it.length===1?c.it[0]:null;
+const preco=c.tr?(x1?st4('Preço',sgn(x1.pm-x1.p,brl)+'/'+x1.un.toLowerCase(),pc1(c.vpc)+' · '+sgn(c.vd,brl)+' no total',c.vd>0.005?'bad':c.vd<-0.005?'good':''):st4('Preço',pc1(c.vpc),sgn(c.vd,brl)+' no total',c.vd>0.005?'bad':c.vd<-0.005?'good':'')):st4('Preço','—','sem recebimento');
+const atr=c.atr>0?st4('Atraso',c.atr+(c.atr>1?' dias':' dia'),c.fim?'entregue em '+dBR(c.ult):'desde '+dBR(p.prev),'bad'):st4('Atraso','Em dia',c.fim?'entregue em '+dBR(c.ult):c.resta===0?'entrega prevista hoje':'faltam '+c.resta+' dia(s)','good');
+return `<div class="card rq ${c.st[1]}"><div class="hd"><div><b style="font-size:16px">Pedido ${esc(p.num||'s/ nº')}</b>${p.ex?' <span class="tag tg-wa">exemplo</span>':''}<small>${esc(p.forn)}${p.cnpj?' · CNPJ '+esc(p.cnpj):''}</small><small>Comprador: <b>${esc(p.comp||'—')}</b> · emitido ${dBR(p.emi)} · previsto <b>${dBR(p.prev)}</b></small></div><span class="tag tg-${c.st[1]}">${c.st[0]}</span></div>
+<table class="mini">${c.it.map(x=>`<tr><td>${esc(x.prod)}${x.cp?` <small style="color:var(--mut)">${esc(x.cp)}</small>`:''}</td><td style="text-align:right;white-space:nowrap">${q2(x.q)} ${esc(x.un)} × ${brl(x.p)}</td><td style="text-align:right;white-space:nowrap"><b>${brl(x.q*x.p)}</b></td></tr>`).join('')}</table>
+<div class="st4">${st4('Falta entregar',c.un?q2(c.falta)+u:brl(c.fv),c.fim&&c.faltou>0?'faltaram '+(c.un?q2(c.faltou)+u:brl(c.fvr)):c.un?brl(c.fv):'em valor',c.falta>0?'bad':'')}${atr}${preco}${st4('Recebido',pct(c.tq?c.tr/c.tq:0),q2(c.tr)+u+' de '+q2(c.tq)+u)}</div>
+<div class="meter"><i style="width:${Math.min(100,c.tq?c.tr/c.tq*100:0)}%;background:${c.comp?'var(--ok)':c.st[1]==='at'?'var(--red)':'var(--blue)'}"></i></div>
+${p.rec.length?`<ul class="rl">${p.rec.map((r,k)=>`<li><span>${dBR(r.d)} · <b>${q2(r.q)} ${esc(p.itens[r.i]?.un||'')}</b>${c.it.length>1?' · '+esc(p.itens[r.i]?.prod||''):''} a ${brl(r.p)}${r.nf?' · NF '+esc(r.nf):''}${r.d>p.prev?` <span class="bad">(+${dias(p.prev,r.d)}d)</span>`:''}</span><a href="javascript:void 0" class="noprint" title="Apagar recebimento" onclick="tirarRec('${p.id}',${k})">×</a></li>`).join('')}</ul>`:'<p style="color:var(--mut);font-size:13px;margin:8px 0">Nenhum recebimento ainda.</p>'}
+<div class="noprint">${c.fim?'':`<details${c.st[1]==='at'?' open':''}><summary>Registrar recebimento</summary><div class="row">${c.it.length>1?`<label>Item<select id="ri_${p.id}">${c.it.map((x,i)=>`<option value="${i}">${esc(x.prod)}</option>`).join('')}</select></label>`:''}<label>Data<input type="date" id="rd_${p.id}" value="${H}"></label><label>Quantidade${u}<input id="rq_${p.id}" inputmode="decimal" style="width:100px" value="${q2(c.it.find(x=>x.f>0)?.f||0)}"></label><label>Preço na NF (R$)<input id="rp_${p.id}" inputmode="decimal" style="width:100px" value="${q2(c.it.find(x=>x.f>0)?.p||c.it[0].p)}"></label><label>NF<input id="rn_${p.id}" style="width:90px"></label><button onclick="receber('${p.id}')">Registrar</button></div></details>`}
+<div class="acts">${p.pdf?`<button class="ghost" onclick="verPDF('${p.id}')">Ver PDF</button>`:''}${c.comp?'':`<button class="ghost" onclick="encerrar('${p.id}')">${p.fech?'Reabrir saldo':'Encerrar saldo (não vem mais)'}</button>`}<button class="ghost" onclick="excluirPed('${p.id}')">Excluir</button></div></div></div>`}
+function cartaoForn(f){const v=f.otif;return `<div class="card rq ${v==null?'bl':v>=.95?'ok':v>=.8?'wa':'at'}"><div class="hd"><div><b style="font-size:16px">${esc(f.forn)}</b><small>${f.cnpj?'CNPJ '+esc(f.cnpj)+' · ':''}${f.ped} pedido(s), ${f.ab} em aberto</small></div><div style="text-align:right"><div class="otif ${corOT(v)}">${v==null?'—':pct(v)}</div><small style="color:var(--mut)">OTIF${f.n?' · '+f.n+' pedido(s) avaliado(s)':' · ainda sem pedido vencido'}</small></div></div>
+<div class="st4">${st4('Falta entregar',brl(f.fv),f.ab+' pedido(s) em aberto',f.fv>0?'bad':'')}${st4('Atraso atual',f.atrA?f.atrA+(f.atrA===1?' dia':' dias'):'Em dia','atraso médio nas entregas: '+f1(f.atrM)+' d',f.atrA>0?'bad':'good')}${st4('Preço pago',pc1(f.vpc),sgn(f.vd,brl)+' vs. pedido',f.vd>0.005?'bad':f.vd<-0.005?'good':'')}${st4('No prazo · completo',f.n?pct(f.ot)+' · '+pct(f.inf):'—','OT · IF')}</div>
+<div class="meter"><i style="width:${v==null?0:v*100}%;background:${v==null?'var(--line)':v>=.95?'var(--ok)':v>=.8?'var(--warn)':'var(--red)'}"></i></div></div>`}
+function formRas(){const r=RAS,inp=(k,l,w,t)=>`<label>${l}<input ${t?`type="${t}"`:''} value="${esc(r[k]||'')}" style="width:${w}px" oninput="RAS['${k}']=this.value"></label>`;
+return `<div class="card" id="ras" style="margin-top:12px;border:2px solid var(--red)"><h3>Confira os dados lidos${r.pdfN?' de <i>'+esc(r.pdfN)+'</i>':''} e lance o pedido</h3>
+${r.aviso?`<div class="alert r">${r.aviso}</div>`:''}${r.falt&&r.falt.length?`<div class="alert">Não encontrei no PDF: <b>${r.falt.join(', ')}</b>. Preencha antes de lançar.</div>`:r.pdfN&&!r.aviso?'<div class="alert" style="background:var(--oksoft)">Todos os campos foram lidos. Confira e clique em Lançar pedido.</div>':''}
+<div class="row">${inp('num','Nº do pedido',110)}${inp('emi','Emissão',150,'date')}${inp('comp','Comprador',140)}${inp('forn','Fornecedor',280)}${inp('cnpj','CNPJ',170)}${inp('prev','Data prevista de entrega',170,'date')}</div>
+<div class="sc"><table><tr><th>Produto</th><th>Cód.</th><th>Und</th><th>Quantidade</th><th>Preço unit. (R$)</th><th>Total</th><th></th></tr>${r.itens.map((x,i)=>`<tr><td><input value="${esc(x.prod)}" style="width:100%;min-width:260px" oninput="rasIt(${i},'prod',this.value)"></td><td><input value="${esc(x.cp)}" style="width:120px" oninput="rasIt(${i},'cp',this.value)"></td><td><input value="${esc(x.un)}" style="width:60px" oninput="rasIt(${i},'un',this.value.toUpperCase())"></td><td><input inputmode="decimal" value="${q2(x.q)}" style="width:110px" oninput="rasIt(${i},'q',this.value)"></td><td><input inputmode="decimal" value="${q2(x.p)}" style="width:110px" oninput="rasIt(${i},'p',this.value)"></td><td id="rt${i}">${brl(x.q*x.p)}</td><td>${r.itens.length>1?`<a href="javascript:void 0" onclick="RAS.itens.splice(${i},1);render()">×</a>`:''}</td></tr>`).join('')}</table></div>
+<div class="row" style="margin-top:8px"><button onclick="lancar()">Lançar pedido</button><button class="ghost" onclick="RAS.itens.push({prod:'',cp:'',un:'KG',q:0,p:0});render()">+ Item</button><button class="ghost" onclick="RAS=null;render()">Cancelar</button></div></div>`}
+V.pedidos=()=>{const L=PED.map(p=>[p,pc(p)]),F=fornecedores(),ab=L.filter(x=>x[1].aberto),at=ab.filter(x=>x[1].st[1]==='at'),el=L.filter(x=>x[1].elig),og=el.length?el.filter(x=>x[1].hit).length/el.length:null,vd=L.reduce((s,x)=>s+x[1].vd,0),vp=L.reduce((s,x)=>s+x[1].vp,0);
+const filt={todos:()=>1,abertos:x=>x[1].aberto,atrasados:x=>x[1].st[1]==='at',entregues:x=>x[1].fim},LL=L.filter(filt[PF]).sort((a,b)=>(b[1].aberto-a[1].aberto)||(b[1].atr-a[1].atr)||(a[0].prev<b[0].prev?-1:1));
+return `<h2>Pedidos de compra de matéria-prima · OTIF</h2><p class="sub">Anexe o PDF do pedido de compra: o sistema lê fornecedor, CNPJ, comprador, produto, unidade, quantidade, preço e data prevista. Registre cada recebimento (parcial ou total) e acompanhe o que falta, o atraso, a variação de preço e o OTIF de cada fornecedor.</p>
+<div class="grid k4"><div class="card kpi"><span>Pedidos em aberto</span><b>${ab.length}</b><i>${L.length} lançados</i></div><div class="card kpi"><span>Falta entregar</span><b class="${ab.length?'bad':''}">${brl(L.reduce((s,x)=>s+(x[1].aberto?x[1].fv:0),0))}</b><i>saldo dos pedidos abertos</i></div><div class="card kpi"><span>Pedidos atrasados</span><b class="${at.length?'bad':'good'}">${at.length}</b><i>${at.length?'maior atraso: '+Math.max(...at.map(x=>x[1].atr))+' dia(s)':'nenhum'}</i></div><div class="card kpi"><span>OTIF geral</span><b class="${corOT(og)}">${og==null?'—':pct(og)}</b><i>no prazo e completo</i></div><div class="card kpi"><span>Variação de preço</span><b class="${vd>0.005?'bad':vd<-0.005?'good':''}">${pc1(vp?(vp+vd)/vp-1:0)}</b><i>${sgn(vd,brl)} pago vs. pedido</i></div></div>
+<div class="card noprint" style="margin-top:12px"><h3>Lançar pedido de compra</h3><div class="row" style="align-items:stretch"><label class="drop" style="flex:1;min-width:280px;flex-direction:row;color:var(--ink);font-size:14px" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');lerPDF(event.dataTransfer.files[0])"><input type="file" accept="application/pdf,.pdf" onchange="lerPDF(this.files[0]);this.value=''"><span style="font-size:34px">📄</span><span><b>Anexar PDF do pedido de compra</b>Clique para escolher ou arraste o arquivo aqui. A leitura acontece no seu navegador; o PDF não é enviado para lugar nenhum.</span></label><button class="ghost" onclick="novoPed()">Lançar sem PDF</button></div>${RAS?formRas():''}</div>
+<h3 style="margin:18px 0 8px">Fornecedores</h3>${F.length?`<div class="rc">${F.map(cartaoForn).join('')}</div>`:'<p class="sub">Nenhum pedido lançado.</p>'}
+<div class="row" style="margin:18px 0 8px;align-items:center;justify-content:space-between"><h3 style="margin:0">Pedidos</h3><div class="row pw noprint" style="margin:0">${[['todos','Todos'],['abertos','Em aberto'],['atrasados','Atrasados'],['entregues','Entregues']].map(([k,t])=>`<button class="${PF===k?'':'ghost'}" onclick="PF='${k}';render()">${t}</button>`).join('')}</div></div>
+${LL.length?`<div class="rc">${LL.map(x=>cartaoPed(x[0])).join('')}</div>`:'<p class="sub">Nenhum pedido neste filtro.</p>'}
+<div class="card" style="margin-top:14px;font-size:13px;color:var(--mut)"><b style="color:var(--ink)">Como os números são calculados (suposições para validar)</b><ul style="margin:6px 0 0;padding-left:18px">
+<li><b>Falta entregar</b> = quantidade do pedido − soma dos recebimentos; em R$ usa o preço do pedido.</li>
+<li><b>Atraso</b>: pedido aberto conta de a data prevista até hoje; pedido entregue conta até a data do último recebimento.</li>
+<li><b>Completo (In Full)</b>: recebido ≥ 98% do pedido (tolerância de 2% para variação de peso). Abaixo disso, o pedido segue em aberto até chegar o resto ou até você clicar em <i>Encerrar saldo</i>.</li>
+<li><b>No prazo (On Time)</b>: tudo chegou até a data prevista. <b>OTIF</b> = pedidos no prazo <u>e</u> completos ÷ pedidos já vencidos ou encerrados. Pedidos que ainda estão dentro do prazo não entram na conta.</li>
+<li><b>Variação de preço</b>: preço da nota fiscal (informado no recebimento) comparado ao preço do pedido.</li>
+<li>Os dados ficam salvos neste navegador (protótipo, sem servidor). Os pedidos marcados como <i>exemplo</i> são fictícios.${PED.some(p=>p.ex)?` <a href="javascript:void 0" class="noprint" onclick="tirarEx()">Apagar exemplos</a>`:''}</li></ul></div>`};
+
 function render(keep){const lg=$('#login'),ap=$('#app');if(!me){lg.style.display='flex';ap.style.display='none';return}
 lg.style.display='none';ap.style.display='';const U=USERS[me];
 $('#usr').innerHTML=`<b>${U.nome}</b><br>Área: ${U.area}<br><button onclick="sair()">Sair</button>`;
