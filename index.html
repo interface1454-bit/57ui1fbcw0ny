@@ -451,7 +451,7 @@ ${LL.length?`<div class="rc">${LL.map(x=>cartaoPed(x[0])).join('')}</div>`:'<p c
    A chave anon pode ficar no site: quem protege os dados são as regras (RLS) do banco,
    que só deixam ler e gravar quem entrou com e-mail e senha e está cadastrado em pcp_usuarios.
    Com os dois vazios, o sistema funciona como antes (dados só neste navegador). */
-const SB_URL='https://hguergtcflbezdidvwyl.supabase.co',SB_KEY='';
+const SB_URL='https://hguergtcflbezdidvwyl.supabase.co',SB_KEY='sb_publishable_Xr44BusWOypiwM_YJW67kw_0FYsz6zG';
 const NUVEM=!!(SB_URL&&SB_KEY&&window.supabase);
 let sb=null,nuvemOk=false,nuvemCanal=null,nuvemEst='',nuvemT=null,nuvemPend=false,nuvemId=null;const ULT={};
 if(SB_URL&&SB_KEY&&!window.supabase)console.warn('Biblioteca do Supabase não carregou; usando dados locais');
@@ -520,19 +520,22 @@ async function nuvemPerfil(){
  if(error)throw error;return data&&USERS[data.usuario]?data.usuario:null}
 async function nuvemEntrou(){
  const u=await nuvemPerfil();
- if(!u){await sb.auth.signOut();$('#le').textContent='Este e-mail ainda não tem acesso ao PCP. Peça ao administrador para cadastrá-lo.';return}
+ if(!u){await sb.auth.signOut();$('#le').textContent='Este usuário ainda não tem acesso ao PCP. Peça ao administrador para cadastrá-lo.';return}
  $('#le').textContent='Carregando dados…';
  await nuvemCarrega();me=u;$('#le').textContent='';nuvemOuve();render()}
+/* login por usuário: o Supabase exige e-mail, então cada usuário vira um e-mail interno (nenhum e-mail é enviado) */
+const PCP_DOM='pcp.donjaime.app';
+function loginEmail(u){u=String(u||'').trim().toLowerCase();if(u.includes('@'))return u;return /^[a-z0-9._-]{2,40}$/.test(u)?u+'@'+PCP_DOM:''}
 async function entrarNuvem(){
- const em=$('#lu').value.trim().toLowerCase(),pw=$('#ls').value;$('#le').textContent='Entrando…';
+ const u=$('#lu').value.trim().toLowerCase(),pw=$('#ls').value,em=loginEmail(u);if(!em){$('#le').textContent='Usuário inválido: use só letras, números, ponto, hífen ou _';return}$('#le').textContent='Entrando…';
  const {error}=await sb.auth.signInWithPassword({email:em,password:pw});
- if(error){$('#le').textContent=/invalid/i.test(error.message)?'E-mail ou senha inválidos':'Não foi possível entrar: '+error.message;return}
+ if(error){$('#le').textContent=/invalid/i.test(error.message)?'Usuário ou senha inválidos':'Não foi possível entrar: '+error.message;return}
  $('#ls').value='';
  try{await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao ler o banco: '+(e.message||e)}}
 async function nuvemIniciar(){
  sb=supabase.createClient(SB_URL,SB_KEY);
- const d=$('#login .demo');if(d)d.innerHTML='<b>Acesso com e-mail e senha</b><br>Os dados ficam no banco de dados e todos os usuários veem as mesmas informações. Peça seu acesso ao administrador do PCP.';
- const l=$('#lu');if(l){l.type='email';l.autocomplete='email';if(l.previousSibling)l.previousSibling.textContent='E-mail'}
+ const d=$('#login .demo');if(d)d.innerHTML='<b>Acesso com usuário e senha</b><br>Os dados ficam no banco de dados e todos os usuários veem as mesmas informações. Peça seu acesso ao administrador do PCP.';
+ const l=$('#lu');if(l)l.autocapitalize='off';
  render();
  try{const {data:{session}}=await sb.auth.getSession();if(session)await nuvemEntrou()}catch(e){console.error(e);$('#le').textContent='Erro ao conectar ao banco: '+(e.message||e)}}
 
@@ -548,7 +551,26 @@ V.admin=()=>`<h2>Administração</h2><p class="sub">Apaga os dados de teste${NUV
 <label style="display:block;margin:14px 0 6px">Senha de administrador<br><input id="admS" type="text" name="adm-chave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc;text-security:disc" onkeydown="if(event.key==='Enter')admApagar()"></label>
 <button onclick="admApagar()" style="background:#b3261e;color:#fff">Apagar dados selecionados</button>
 <div id="admM" style="margin-top:10px;font-weight:600">${esc(ADM.ok)}</div>
-<p class="sub" style="margin-top:14px">O estoque de matéria-prima, o formulário de separação e o cadastro de produtos não são apagados.</p></div>`;
+<p class="sub" style="margin-top:14px">O estoque de matéria-prima, o formulário de separação e o cadastro de produtos não são apagados.</p></div>
+${NUVEM?`<div class="card" style="max-width:640px;margin-top:16px">
+<h3 style="margin-top:0">Criar ou alterar usuário</h3>
+<p class="sub">Se o usuário já existir, a senha e a área são trocadas.</p>
+<label style="display:block;margin:6px 0">Usuário<br><input id="nuU" autocomplete="off" autocapitalize="off" style="max-width:260px"></label>
+<label style="display:block;margin:6px 0">Nome<br><input id="nuN" autocomplete="off" style="max-width:260px"></label>
+<label style="display:block;margin:6px 0">Senha do usuário (mínimo 6)<br><input id="nuS" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc"></label>
+<label style="display:block;margin:6px 0">Área<br><select id="nuA">${Object.entries(USERS).map(([k,u])=>`<option value="${k}">${esc(u.area)}</option>`).join('')}</select></label>
+<label style="display:block;margin:6px 0">Senha de administrador<br><input id="nuAdm" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore style="max-width:260px;-webkit-text-security:disc"></label>
+<button onclick="admCriarUsuario()">Salvar usuário</button>
+<div id="nuM" style="margin-top:10px;font-weight:600"></div></div>`:''}`;
+async function admCriarUsuario(){
+ const m=$('#nuM'),u=$('#nuU').value.trim().toLowerCase(),n=$('#nuN').value.trim(),s=$('#nuS').value,a=$('#nuA').value,adm=$('#nuAdm').value;
+ if(!loginEmail(u)||u.includes('@')){m.textContent='Usuário inválido: use só letras, números, ponto, hífen ou _';return}
+ if(s.length<6){m.textContent='A senha do usuário precisa ter pelo menos 6 caracteres.';return}
+ if(!adm){m.textContent='Digite a senha de administrador.';return}
+ m.textContent='Salvando…';
+ const {error}=await sb.rpc('pcp_criar_usuario',{senha_admin:adm,login:u,senha:s,area:a,nome:n||null});
+ if(error){m.textContent=/senha de administrador/i.test(error.message)?'Senha de administrador incorreta.':'Não foi possível salvar: '+error.message;return}
+ $('#nuS').value='';$('#nuAdm').value='';m.textContent=`Pronto: usuário "${u}" salvo na área ${USERS[a].area}.`}
 function admLimpaLocal(){
  if(ADM.ped){PED.length=0;Object.keys(ULT).filter(k=>k.startsWith('ped:')).forEach(k=>delete ULT[k])}
  if(ADM.prod){OPs=[];paradas=[];feed=[];log=[];['ops','paradas','feed','log'].forEach(k=>delete ULT[k])}

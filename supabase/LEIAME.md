@@ -9,15 +9,13 @@ login de demonstração e dados só no navegador. Com os dois preenchidos, ele p
 2. **SQL Editor → New query**: cole o conteúdo de `schema.sql` e clique em **Run**.
 3. **Authentication → Sign In / Providers**: desligue **Allow new users to sign up**
    (só o administrador cria usuários).
-4. **Authentication → Users → Add user → Create new user**: e-mail + senha,
-   marque **Auto Confirm User**. Depois, no SQL Editor, libere a pessoa e escolha a área:
+4. Crie o primeiro usuário (login por usuário, sem e-mail) no SQL Editor:
 
    ```sql
-   insert into public.pcp_usuarios (id, usuario, nome)
-     select id, 'pcp', 'Nome da pessoa' from auth.users where email = 'pessoa@empresa.com.br'
-     on conflict (id) do update set usuario = excluded.usuario, nome = excluded.nome;
+   select public.pcp_login_salvar('seu_usuario', 'sua_senha', 'pcp', 'Seu nome');
    ```
 
+   Os demais usuários podem ser criados pela aba **Admin** do site (pede a senha de administrador).
    Áreas: `pcp`, `comercial`, `compras`, `qualidade`, `manutencao`, `producao`.
 5. **Project Settings → API**: copie a **Project URL** e a chave **anon public**
    e coloque em `SB_URL` e `SB_KEY` no `index.html` (a URL deste projeto já está lá).

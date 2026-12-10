@@ -108,16 +108,59 @@ grant execute on function public.pcp_apagar_dados(text, text[]) to authenticated
 -- insert into public.pcp_admin (id, senha_hash) values (1, extensions.crypt('SUA_SENHA', extensions.gen_salt('bf')))
 --   on conflict (id) do update set senha_hash = excluded.senha_hash;
 
+-- 6) Usuários com login por "usuário" (sem e-mail). O Supabase exige e-mail,
+--    então o usuário "joao" vira o e-mail interno joao@pcp.donjaime.app (nenhum e-mail é enviado).
+--    pcp_login_salvar: só roda no SQL Editor (administrador do banco).
+create or replace function public.pcp_login_salvar(login text, senha text, area text, nome text default null)
+  returns uuid language plpgsql security definer set search_path = public, extensions, auth
+as $$
+declare uid uuid; em text;
+begin
+  login := lower(trim(login));
+  if login !~ '^[a-z0-9._-]{2,40}$' then raise exception 'Usuário inválido: use só letras, números, ponto, hífen ou _'; end if;
+  if length(coalesce(senha,'')) < 6 then raise exception 'A senha precisa ter pelo menos 6 caracteres'; end if;
+  if area not in ('pcp','comercial','compras','qualidade','manutencao','producao') then raise exception 'Área inválida'; end if;
+  em := login || '@pcp.donjaime.app';
+  select id into uid from auth.users where email = em;
+  if uid is null then
+    uid := gen_random_uuid();
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, email_change, email_change_token_new, recovery_token)
+    values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', em,
+            extensions.crypt(senha, extensions.gen_salt('bf')), now(),
+            '{"provider":"email","providers":["email"]}', jsonb_build_object('usuario', login), now(), now(),
+            '', '', '', '');
+    insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (gen_random_uuid(), uid, uid::text,
+            jsonb_build_object('sub', uid::text, 'email', em, 'email_verified', true),
+            'email', now(), now(), now());
+  else
+    update auth.users set encrypted_password = extensions.crypt(senha, extensions.gen_salt('bf')), updated_at = now() where id = uid;
+  end if;
+  insert into public.pcp_usuarios (id, usuario, nome) values (uid, area, coalesce(nome, login))
+    on conflict (id) do update set usuario = excluded.usuario, nome = excluded.nome;
+  return uid;
+end $$;
+revoke all on function public.pcp_login_salvar(text, text, text, text) from public, anon, authenticated;
+
+-- Pelo site (aba Admin): quem está logado cria/altera usuários se souber a senha de administrador
+create or replace function public.pcp_criar_usuario(senha_admin text, login text, senha text, area text, nome text default null)
+  returns uuid language plpgsql security definer set search_path = public, extensions
+as $$
+begin
+  if not public.pcp_autorizado() then raise exception 'Sem acesso ao PCP'; end if;
+  if not exists (select 1 from public.pcp_admin where senha_hash = extensions.crypt(senha_admin, senha_hash)) then
+    perform pg_sleep(1);
+    raise exception 'Senha de administrador incorreta';
+  end if;
+  return public.pcp_login_salvar(login, senha, area, nome);
+end $$;
+revoke all on function public.pcp_criar_usuario(text, text, text, text, text) from public, anon;
+grant execute on function public.pcp_criar_usuario(text, text, text, text, text) to authenticated;
+
 -- =====================================================================
--- 4) Dar acesso a uma pessoa (repita para cada uma):
---    a) Authentication > Users > Add user > Create new user
---       (e-mail + senha, marque "Auto Confirm User")
---    b) Rode a linha abaixo trocando o e-mail e a área
---       (pcp, comercial, compras, qualidade, manutencao ou producao):
---
--- insert into public.pcp_usuarios (id, usuario, nome)
---   select id, 'pcp', 'Nome da pessoa' from auth.users where email = 'pessoa@empresa.com.br'
---   on conflict (id) do update set usuario = excluded.usuario, nome = excluded.nome;
---
--- Para tirar o acesso: delete from public.pcp_usuarios where id = (select id from auth.users where email = '...');
+-- 4) Primeiro acesso (rode no SQL Editor trocando os valores):
+--    select public.pcp_login_salvar('seu_usuario', 'sua_senha', 'pcp', 'Seu nome');
+--    Depois disso, crie os outros usuários pela aba Admin do site.
 -- =====================================================================
