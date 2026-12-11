@@ -934,7 +934,8 @@ if(!NUVEM)console.error('Biblioteca do Supabase ou auth_guard.js não carregou: 
    Salvar manda só o registro que mudou, junto com a versão que o usuário tinha visto (base);
    o servidor junta campo a campo (pcp_salvar / pcp_estado_mesclar), então dois usuários
    mexendo ao mesmo tempo não apagam o trabalho um do outro. Apontamento soma no servidor (pcp_apontar). */
-const J=JSON.stringify,cl=o=>o==null?o:JSON.parse(J(o));
+const ordJ=o=>Array.isArray(o)?o.map(ordJ):o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>{r[k]=ordJ(o[k]);return r},{}):o;
+const J=o=>JSON.stringify(ordJ(o)),cl=o=>o==null?o:JSON.parse(JSON.stringify(o));
 const ehObj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 function mesclar(b,m,a){/* igual a pcp_mesclar no banco: base, meu, atual */
  if(J(m)===J(b))return a;if(J(a)===J(b)||J(a)===J(m))return m;
@@ -1207,7 +1208,7 @@ const VER_RAIZ=VER_DIR?location.pathname.replace(/versoes\/[^/]+\/[^/]*$/,''):lo
 let VERSOES=[],nuvemAdmin=false;
 const verAtual=()=>VER_DIR||(VERSOES[0]&&VERSOES[0].v)||'';
 async function verCarrega(){try{const r=await fetch(VER_RAIZ+'versoes.json',{cache:'no-store'});if(r.ok)VERSOES=await r.json()}catch(e){}}
-const VER_TESTE=true;
+const VER_TESTE=false;
 async function verConfere(){/* devolve true se vai trocar de página */
  try{await verCarrega();const {data}=await sb.from('pcp_versao').select('versao').maybeSingle();
   const esc=data&&data.versao||'auto',nova=VERSOES[0]&&VERSOES[0].v;
@@ -1396,7 +1397,7 @@ ${card('Paradas (min)','relogio',fmt(k.par)+' min','',`${np} parada(s) na semana
 /* Estrutura: marca, perfil, ícones, barra superior, abas do celular */
 const aside=document.querySelector('aside'),main=document.getElementById('main');
 const lg=document.querySelector('#login img'),bd=document.createElement('div');bd.className='v2brand';
-bd.innerHTML=`${lg?`<img src="${lg.src}" alt="">`:''}<div><b>DON JAIME</b><small>PCP · <span style="background:#ffc21a;color:#5a3a00;padding:0 6px;border-radius:5px;font-weight:700">teste 2.2</span></small></div>`;aside.insertBefore(bd,aside.querySelector('.user'));
+bd.innerHTML=`${lg?`<img src="${lg.src}" alt="">`:''}<div><b>DON JAIME</b><small>PCP · Palacios Brasil</small></div>`;aside.insertBefore(bd,aside.querySelector('.user'));
 aside.querySelectorAll('a[data-v]').forEach(a=>{if(!a.dataset.t){const c=a.cloneNode(true);c.querySelectorAll('.tecla,svg').forEach(x=>x.remove());a.dataset.t=c.textContent.trim()}if(IC[a.dataset.v]&&!a.querySelector('svg.v2i'))a.insertAdjacentHTML('afterbegin',S(IC[a.dataset.v]))});
 const col=document.createElement('div');col.className='v2col';main.parentNode.insertBefore(col,main);
 const top=document.createElement('header');top.id='v2top';
