@@ -1,7 +1,7 @@
 # Banco de dados (Supabase) do sistema PCP
 
-Enquanto `SB_URL` e `SB_KEY` estiverem vazios no `index.html`, o sistema funciona como antes:
-login de demonstração e dados só no navegador. Com os dois preenchidos, ele passa a usar o banco.
+Desde a versão 1.6 o sistema só abre com login no banco (não existe mais login de demonstração).
+A URL do projeto e a chave pública ficam em `auth_guard.js`.
 
 ## Passo a passo (uma vez só)
 
@@ -18,7 +18,7 @@ login de demonstração e dados só no navegador. Com os dois preenchidos, ele p
    Os demais usuários podem ser criados pela aba **Admin** do site (pede a senha de administrador).
    Áreas: `pcp`, `comercial`, `compras`, `qualidade`, `manutencao`, `producao`.
 5. **Project Settings → API**: copie a **Project URL** e a chave **anon public**
-   e coloque em `SB_URL` e `SB_KEY` no `index.html` (a URL deste projeto já está lá).
+   e coloque em `auth_guard.js` (desde a 1.6; a URL deste projeto já está lá).
    Nunca coloque a chave `service_role` no site.
 
 6. Senha da aba **Admin** (apagar dados de teste): no SQL Editor rode, trocando a senha:
@@ -31,12 +31,50 @@ login de demonstração e dados só no navegador. Com os dois preenchidos, ele p
 
    A senha fica só no banco, criptografada. Não grave a senha em nenhum arquivo do site.
 
-## Segurança
+## Segurança (desde a versão 1.6)
 
-- A chave anon fica visível no site, e isso é normal: sozinha ela não abre nada.
-- As regras do banco (RLS) só deixam ler e gravar quem entrou com e-mail e senha
-  **e** está cadastrado em `pcp_usuarios`.
-- Quem não tem login não vê nenhum dado.
+Rode **depois** do `schema.sql` o arquivo `schema_seguranca.sql` (já aplicado neste projeto em 11/12/2026). Ele faz:
+
+- **Login real** pelo Supabase Auth, sem nenhum usuário ou senha no código do site. O login continua por usuário
+  (sem e-mail): `joao` vira o e-mail interno `joao@pcp.donjaime.app`. A sessão fica só na aba do navegador.
+- **Perfis por setor** na tabela `profiles` (`admin`, `pcp`, `comercial`, `compras`, `qualidade`, `manutencao`, `producao`,
+  com `ativo`). A antiga `pcp_usuarios` virou backup (`backup_20261211_pcp_usuarios`) e uma visão com o mesmo nome
+  mantém as versões 1.4 e 1.5 funcionando. Usuário novo criado fora do sistema entra como `producao` e **inativo**.
+- **RLS em todas as tabelas** e nenhum acesso para quem não fez login (única exceção: `pcp_versao`, que só tem o número da versão).
+- **Quem grava o quê** (função `pcp_pode_gravar` + gatilho `pcp_estado_regras`):
+
+  | Bloco | Quem altera |
+  |---|---|
+  | `ops` (OPs, plano, cálculo) | admin, PCP; Produção só lança produzido/refugo/status, sem criar, excluir ou diminuir |
+  | `paradas`, `log` | admin, PCP, Produção, Manutenção (só incluir) |
+  | `feed` (recados) | todos (só incluir) |
+  | `frm` (formulário) | admin, PCP, Produção, Qualidade |
+  | `sig` (assinaturas) | `prod`: Produção/PCP · `qual` (aprovação/bloqueio do lote): só Qualidade · ninguém troca nem retira |
+  | `mat` (estoque MP) | admin, PCP, Compras |
+  | `perdas` (% perda) | admin, PCP |
+  | `ped:*` (pedidos) | admin, PCP, Compras · leitura também para Qualidade; os demais setores nem leem |
+  | `foto:*` + bucket `fotos-produtos` | admin, PCP, Qualidade |
+  | calendário / capacidade | admin / admin ou PCP com a tela Plano |
+
+- **Exclusão lógica**: nada é removido de verdade. Excluir um pedido ou foto (função `pcp_excluir`) ou "apagar dados
+  de teste" no Admin move a linha para `lixeira:<data>:<chave>` com `deleted_at` e `deleted_by`.
+- **Autoria carimbada no servidor**: `criado_por` e `atualizado_por` (= created_by/updated_by) vêm de `auth.uid()`,
+  ignorando o que o navegador mandar.
+- **Trilha de auditoria** `audit_logs`: cada inclusão/alteração em `pcp_estado`, `profiles`, calendário, capacidade e versão
+  grava quem, quando (UTC), antes e depois (PDF e imagem ficam de fora, só um marcador). Leitura só para admin e Qualidade.
+  Ninguém altera nem apaga (gatilho bloqueia UPDATE, DELETE e TRUNCATE).
+- **Storage** `fotos-produtos`: privado, só JPEG/PNG/WEBP até 2 MB; ler = usuários ativos; enviar = admin, PCP, Qualidade.
+- **Backup** antes da mudança: `backup_20261211_pcp_estado` e `backup_20261211_pcp_usuarios`.
+
+Ainda vale: a chave anon/publishable no site é normal (sozinha não abre nada) e a `service_role` nunca vai para o site.
+Recomendado no painel: **Authentication → Sign In / Providers**: manter **Allow new users to sign up** desligado;
+**Authentication → Policies/Passwords**: ligar a proteção contra senhas vazadas.
+
+### Cabeçalhos de segurança
+
+O GitHub Pages não deixa configurar cabeçalhos HTTP. Por isso o site leva a política de conteúdo (CSP) numa tag `<meta>`,
+e na raiz há `_headers` (Cloudflare Pages / Netlify) e `vercel.json` (Vercel) com a política completa
+(CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, HSTS) para quando o site sair do GitHub Pages.
 
 ## Como os dados são guardados
 
