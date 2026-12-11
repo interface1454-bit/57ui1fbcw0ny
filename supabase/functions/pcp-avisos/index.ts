@@ -6,7 +6,7 @@
 // Segredos (painel do Supabase → Edge Functions → Secrets), NUNCA no repositório:
 //   GMAIL_USUARIO      e-mail Gmail que envia (ex.: pcp.donjaime@gmail.com)
 //   GMAIL_SENHA_APP    senha de app de 16 letras gerada no Google (não é a senha normal)
-//   AVISOS_NOME        (opcional) nome que aparece como remetente, padrão "PCP Don Jaime"
+//   AVISOS_NOME        (opcional) nome que aparece como remetente e na assinatura, padrão "Equipe PCP Don Jaime"
 //   WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_TEMPLATE (padrão pcp_alerta), WHATSAPP_IDIOMA (padrão pt_BR)
 //     → só quando a empresa tiver o WhatsApp Business oficial na Meta. Sem eles, WhatsApp fica desligado.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -16,7 +16,7 @@ const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GU = (Deno.env.get("GMAIL_USUARIO") ?? "").trim();
 const GS = (Deno.env.get("GMAIL_SENHA_APP") ?? "").replace(/\s+/g, "");
-const NOME = (Deno.env.get("AVISOS_NOME") ?? "PCP Don Jaime").replace(/[<>"\r\n]/g, "");
+const NOME = (Deno.env.get("AVISOS_NOME") ?? "Equipe PCP Don Jaime").replace(/[<>"\r\n]/g, "");
 const WT = Deno.env.get("WHATSAPP_TOKEN") ?? "";
 const WP = Deno.env.get("WHATSAPP_PHONE_ID") ?? "";
 const WTPL = Deno.env.get("WHATSAPP_TEMPLATE") ?? "pcp_alerta";
@@ -52,6 +52,7 @@ function htmlEmail(nome: string, titulo: string, texto: string, link: string | n
 <tr><td style="padding:20px"><p style="margin:0 0 4px;color:#7a6f6c;font-size:13px">Olá, ${esc(nome || "")}</p>
 <h2 style="margin:0 0 12px;font-size:19px;color:#b5121b">${esc(titulo)}</h2>
 <div style="font-size:15px;line-height:1.45">${linhas}</div>
+<p style="margin:18px 0 0;font-size:15px">Atenciosamente,<br><b>${esc(NOME)}</b></p>
 <p style="margin:22px 0 4px"><a href="${url}" style="background:#b5121b;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;display:inline-block;font-weight:bold">Abrir o sistema</a></p>
 </td></tr>
 <tr><td style="padding:12px 20px;background:#faf7f6;color:#8a807d;font-size:12px">Aviso automático do sistema PCP. Para mudar o que você recebe, abra o sistema em Avisos.</td></tr>
@@ -87,7 +88,7 @@ async function enviar() {
           try {
             await smtp.send({
               from: `${NOME} <${GU}>`, to: e.endereco, subject: e.titulo.slice(0, 180),
-              content: e.texto + "\n\nAbrir o sistema: " + SITE + (e.link ? "#" + e.link : ""),
+              content: e.texto + "\n\nAtenciosamente,\n" + NOME + "\n\nAbrir o sistema: " + SITE + (e.link ? "#" + e.link : ""),
               html: htmlEmail(e.nome, e.titulo, e.texto, e.link),
             });
             await marcar(e.envio_id, "enviado"); ok++;
