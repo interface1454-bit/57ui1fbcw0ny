@@ -1,6 +1,6 @@
-// Teste do leitor de PDF de pedidos (2.4-pdf) com um Supabase simulado. uso: node testpdf_supabase_simulado.js <pedido.pdf> [pasta_prints]
+// Teste do leitor de PDF de pedidos (2.5-pdf) com um Supabase simulado. uso: node testpdf_supabase_simulado.js <pasta_prints> <pedido.pdf> [mais PDFs, até 10]
 const { chromium, devices } = require('playwright');
-const BASE_URL = 'http://127.0.0.1:8765/versoes/2.4-pdf/index.html';
+const BASE_URL = 'http://127.0.0.1:8765/versoes/2.5-pdf/index.html';
 const SB = 'https://hguergtcflbezdidvwyl.supabase.co';
 const J = JSON.stringify, cl = o => o == null ? o : JSON.parse(J(o));
 const ehObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -10,11 +10,11 @@ function mesclar(b, m, a, cam = '', conf = []) {
   conf.push(cam || '(registro)'); return m;
 }
 const USERS = {
-  sabrina: { id: 'u-sab', usuario: 'sabrina', nome_completo: 'Sabrina', setor: 'pcp', ativo: true, telas: ['painel', 'plano', 'formulario', 'calculo', 'ordens', 'produtos', 'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
+  sabrina: { id: 'u-sab', usuario: 'sabrina', nome_completo: 'Sabrina', setor: 'pcp', ativo: true, telas: ['painel', 'plano', 'carteira', 'formulario', 'calculo', 'ordens', 'produtos', 'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
   admin: { id: 'u-adm', usuario: 'admin', nome_completo: 'Admin', setor: 'admin', ativo: true, telas: [] },
   operador: { id: 'u-op', usuario: 'operador', nome_completo: 'Operador', setor: 'producao', ativo: true, telas: ['painel', 'apontamento', 'formulario'] },
   manut: { id: 'u-man', usuario: 'manut', nome_completo: 'Marcos Manutenção', setor: 'manutencao', ativo: true, telas: ['painel', 'apontamento', 'areas'] },
-  comercial: { id: 'u-com', usuario: 'comercial', nome_completo: 'Carla Comercial', setor: 'comercial', ativo: true, telas: ['painel', 'areas'] },
+  comercial: { id: 'u-com', usuario: 'comercial', nome_completo: 'Carla Comercial', setor: 'comercial', ativo: true, telas: ['painel', 'areas', 'carteira'] },
   qualidade: { id: 'u-qua', usuario: 'qualidade', nome_completo: 'Qualidade', setor: 'qualidade', ativo: true, telas: ['painel', 'estoque'] },
 };
 // o Postgres (jsonb) devolve as chaves em outra ordem (mais curta primeiro): o simulador faz igual
@@ -37,6 +37,8 @@ const DB = {
   pcp_materiais: [['ave', 'MP Aves'], ['peru', 'MP Peru'], ['suino', 'MP Suínos'], ['bovino', 'MP Bovinos'], ['temp', 'Tempero (mix de injeção)'], ['sal', 'Sal refinado']].map(([id, nome], i) => ({ id, nome, un: 'kg', dias_aviso: 7, ativo: true, ordem: i + 1 })),
   estoque_lotes: [], estoque_movimentos: [],
   chamados: [], chamado_eventos: [], alerta_contatos: [], alerta_prefs: [], alerta_eventos: [], alerta_envios: [],
+  carteira_pedidos: [], vendas_semanais: [], plano_produtos: [], plano_sugestoes: [], i9_exportacoes: [],
+  plano_config: [{ id: 1, horizonte_sem: 4, antecedencia: 1, usar_previsao: true, ajuste_prev_pct: 0, i9_layout: { sep: ';', dec: ',', data: 'dd/mm/aaaa', cab: true, colunas: [{ campo: 'op', titulo: 'OP' }, { campo: 'sku', titulo: 'Codigo produto' }, { campo: 'produto', titulo: 'Descricao' }, { campo: 'kg', titulo: 'Quantidade (kg)' }, { campo: 'mp', titulo: 'Quantidade MP (kg)' }, { campo: 'dia', titulo: 'Data producao' }, { campo: 'setor', titulo: 'Setor' }, { campo: 'pedidos', titulo: 'Pedidos' }] } }],
   alerta_config: [{ id: 1, email_ok: false, whatsapp_ok: false, remetente: null, ultimo_envio: null, ultimo_erro: null }],
   alerta_regras: [['resumo_diario', 'Resumo do dia às 7h', 7, ['admin', 'pcp'], ['sistema', 'email']], ['parada_longa', 'Parada acima do limite', 30, ['admin', 'pcp', 'manutencao', 'producao'], ['sistema', 'email']],
     ['mp_falta', 'Matéria-prima abaixo do necessário', null, ['admin', 'pcp', 'compras'], ['sistema', 'email']], ['pedido_vencido', 'Pedido de compra vencido', null, ['admin', 'pcp', 'compras'], ['sistema', 'email']],
@@ -54,6 +56,7 @@ function filtra(rows, params) {
   for (const [k, v] of params) {
     if (['select', 'order', 'offset', 'limit'].includes(k)) continue;
     if (v.startsWith('eq.')) r = r.filter(x => String(x[k]) === v.slice(3));
+    else if (v.startsWith('gte.')) r = r.filter(x => String(x[k]) >= v.slice(4));
     else if (v.startsWith('neq.')) r = r.filter(x => String(x[k]) !== v.slice(4));
     else if (v.startsWith('in.(')) { const l = v.slice(4, -1).split(',').map(s => s.replace(/^"|"$/g, '')); r = r.filter(x => l.includes(String(x[k]))) }
     else if (v.startsWith('like.')) { const re = new RegExp('^' + v.slice(5).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$'); r = r.filter(x => re.test(x[k])) }
@@ -98,6 +101,27 @@ function emitir(tipo, chave, titulo, texto, link, dados, setores, users, excluir
       const e = { id: seq++, evento_id: ev.id, user_id: p.id, canal: c, endereco: end, status: c === 'sistema' ? 'enviado' : 'pendente', tentativas: 0, criado_em: now(), lido_em: null }; DB.alerta_envios.push(e); RT.push(['alerta_envios', e]) }) });
   return ev.id;
 }
+// ---------- simulação do schema_carteira.sql ----------
+const podeP = (u, a) => { if (u.setor === 'admin') return true; const R = { carteira: [['pcp', 'comercial'], ['carteira']], parametros: [['pcp'], ['carteira', 'plano']], decidir: [['pcp'], ['carteira', 'plano']], exportar: [['pcp'], ['carteira', 'plano', 'ordens']] }[a]; return R[0].includes(u.setor) && u.telas.some(t => R[1].includes(t)) };
+const segunda = d => { const x = new Date(d + 'T12:00:00Z'), w = x.getUTCDay(); x.setUTCDate(x.getUTCDate() - (w === 0 ? 6 : w - 1)); return x.toISOString().slice(0, 10) };
+function rpc25(fn, a, u) {
+  if (fn === 'pcp_carteira_importar') { if (!podeP(u, 'carteira')) return nega('Seu setor ou suas telas liberadas não permitem lançar pedidos de clientes');
+    let novos = 0, at = 0, ig = 0;
+    for (const [i, it] of a.p_itens.entries()) { if (!(it.kg > 0)) return nega(`Linha ${i + 1}: quantidade inválida`); if (!/^03\./.test(it.sku)) return nega(`Linha ${i + 1}: produto não cadastrado (${it.sku})`) }
+    a.p_itens.forEach(it => { const item = it.item || 1, r = DB.carteira_pedidos.find(c => c.numero.toLowerCase() === it.numero.toLowerCase() && c.sku === it.sku && c.item === item);
+      if (r) { if (r.kg === it.kg && r.entrega === it.entrega && (r.cliente || null) === (it.cliente || null)) ig++; else { Object.assign(r, { kg: it.kg, entrega: it.entrega, cliente: it.cliente || r.cliente }); at++ } }
+      else { DB.carteira_pedidos.push({ id: (it.numero.toLowerCase() + '|' + it.sku + '|' + item), numero: it.numero, item, cliente: it.cliente || null, sku: it.sku, kg: it.kg, entrega: it.entrega, situacao: 'aberto', urgente: false, origem: a.p_origem || 'planilha', op_ids: [], obs: it.obs || null, seq: seq++, criado_em: now() }); novos++ } });
+    return [200, { linhas: a.p_itens.length, novos, atualizados: at, iguais: ig }] }
+  if (fn === 'pcp_vendas_importar') { if (!podeP(u, 'parametros')) return nega('Seu setor ou suas telas liberadas não permitem importar o histórico de vendas');
+    a.p_itens.forEach(it => { const w = segunda(it.semana), r = DB.vendas_semanais.find(v => v.sku === it.sku && v.semana === w); if (r) r.kg = it.kg; else DB.vendas_semanais.push({ sku: it.sku, semana: w, kg: it.kg, seq: seq++ }) }); return [200, { linhas: a.p_itens.length }] }
+  if (fn === 'pcp_sugestao_decidir') { if (!podeP(u, 'decidir')) return nega('Seu setor ou suas telas liberadas não permitem aprovar o plano sugerido'); let n = 0;
+    a.p_itens.forEach(it => { if (DB.plano_sugestoes.some(s => s.id === it.id)) return; const { pedidos, ...r } = it; DB.plano_sugestoes.push({ ...r, criado_em: now(), seq: seq++ }); n++;
+      if (it.status !== 'recusada') (pedidos || []).forEach(pid => { const c = DB.carteira_pedidos.find(x => x.id === pid); if (c && !c.op_ids.includes(it.op_id)) c.op_ids.push(it.op_id) }) });
+    return [200, { registradas: n }] }
+  if (fn === 'pcp_i9_exportar') { if (!podeP(u, 'exportar')) return nega('Seu setor ou suas telas liberadas não permitem exportar OPs para o i9');
+    const f = a.p_ops.find(o => !DB.ordens_producao.some(r => r.id === o)); if (f) return nega('OP não encontrada: ' + f);
+    const e = { id: a.p_id, ops: a.p_ops, linhas: a.p_linhas, arquivo: a.p_arquivo, layout: a.p_layout, criado_em: now(), criado_por: u.id, seq: seq++ }; DB.i9_exportacoes.push(e); return [200, e] }
+  return null }
 const RT = []; // mudanças para o "tempo real" simulado
 function rpc24(fn, a, u) {
   const area = s => ({ pcp: 'PCP', producao: 'Produção', manutencao: 'Manutenção', comercial: 'Comercial', logistica: 'Logística' }[s] || s);
@@ -136,6 +160,7 @@ function rpc24(fn, a, u) {
 function rpc(fn, a, u) {
   { const r = rpcEst(fn, a, u); if (r) return r }
   { const r = rpc24(fn, a, u); if (r) return r }
+  { const r = rpc25(fn, a, u); if (r) return r }
   if (fn === 'pcp_salvar') {
     const t = DB[a.tabela]; if (a.tabela === 'ordens_producao' && !(u.setor === 'admin' || u.setor === 'pcp')) return [403, { code: '42501', message: 'Seu setor ou suas telas liberadas não permitem alterar ordens de produção' }];
     let row = t.find(r => r.id === a.p_id); let nid = a.p_id, ren = false;
@@ -199,7 +224,7 @@ async function rota(route) {
     const obj = (h.accept || '').includes('pgrst.object');
     if (req.method() === 'POST') { let b = JSON.parse(req.postData()); b = Array.isArray(b) ? b : [b]; LOG.push([u && u.usuario, 'insert', t, b]);
       if (t === 'pcp_motivos' && !['admin', 'pcp'].includes(u.setor)) return res(403, { code: '42501', message: 'new row violates row-level security policy for table "pcp_motivos"' });
-      b = b.map(r => { if (t === 'pcp_motivos') r = { id: 'mn' + seq, ativo: true, ...r }; const i = DB[t].findIndex(x => (x.id || x.chave) === (r.id || r.chave)); if (i >= 0) Object.assign(DB[t][i], r); else DB[t].push({ ...r, seq: seq++ }); return r }); return res(201, obj ? b[0] : b) }
+      b = b.map(r => { if (t === 'carteira_pedidos') r = { situacao: 'aberto', op_ids: [], urgente: false, item: 1, ...r }; if (t === 'pcp_motivos') r = { id: 'mn' + seq, ativo: true, ...r }; const i = DB[t].findIndex(x => (x.id || x.chave || x.sku) === (r.id || r.chave || r.sku)); if (i >= 0) Object.assign(DB[t][i], r); else DB[t].push({ ...r, seq: seq++ }); return r }); return res(201, obj ? b[0] : b) }
     if (req.method() === 'PATCH') { const b = JSON.parse(req.postData()); LOG.push([u && u.usuario, 'update', t, b, url.search]);
       if (['pcp_motivos', 'pcp_turnos'].includes(t) && !['admin', 'pcp'].includes(u.setor)) return obj ? res(406, { code: 'PGRST116', message: 'no rows' }) : res(200, []);
       const rows = filtra(DB[t], url.searchParams); rows.forEach(r => Object.assign(r, b));
@@ -222,17 +247,26 @@ async function entra(browser, u, cel) {
 }
 const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (!c) process.exitCode = 1 };
 (async () => {
-  const pdf = process.argv[2], T = (process.argv[3] || '/home/user/testespdf') + '/';
+  const T = process.argv[2] + '/', pdfs = process.argv.slice(3);
   require('fs').mkdirSync(T, { recursive: true });
   const b = await chromium.launch(); const A = await entra(b, 'sabrina'); const pg = A.pg;
   await pg.evaluate(() => { location.hash = 'pedidos' }); await pg.waitForTimeout(600);
-  await pg.setInputFiles('input[type=file][accept*="pdf"]', pdf);
-  await pg.waitForSelector('#ras', { timeout: 15000 }); await pg.waitForTimeout(800);
-  const r = await pg.evaluate(() => ({ num: RAS.num, emi: RAS.emi, comp: RAS.comp, forn: RAS.forn, cnpj: RAS.cnpj, prev: RAS.prev, itens: RAS.itens.map(x => [x.prod, x.un, x.q, x.p]), notas: RAS.notas, aviso: RAS.aviso || '' }));
-  console.log(JSON.stringify(r));
-  ok(!/não bate/.test(await pg.textContent('#ras')), 'sem aviso de soma que não bate');
+  ok(await pg.evaluate(() => document.querySelector('input[type=file][accept*="pdf"]').multiple), 'campo aceita vários PDFs');
+  await pg.setInputFiles('input[type=file][accept*="pdf"]', pdfs);
+  await pg.waitForSelector('#ras', { timeout: 20000 }); await pg.waitForFunction(n => typeof FILA !== 'undefined' && FILA.length + (RAS ? 1 : 0) === n, Math.min(pdfs.length, 10), { timeout: 20000 }); await pg.waitForTimeout(500);
+  const lidos = await pg.evaluate(() => [RAS, ...FILA].map(r => ({ arq: r.pdfN, num: r.num, emi: r.emi, comp: r.comp, forn: r.forn, prev: r.prev, itens: r.itens.map(x => [x.prod, x.un, x.q, x.p]), notas: r.notas, aviso: r.aviso || '' })));
+  lidos.forEach(r => console.log(JSON.stringify(r)));
+  ok(lidos.length === Math.min(pdfs.length, 10), `${lidos.length} PDFs lidos de uma vez`);
+  ok(lidos.every(r => !r.notas.some(t => /não bate/.test(t))), 'nenhum com soma que não bate');
   await pg.evaluate(() => { const e = document.querySelector('#ras'); window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 90) }); await pg.waitForTimeout(300);
-  await pg.screenshot({ path: T + 'conferencia.png' });
+  await pg.screenshot({ path: T + 'fila-de-pdfs.png' });
+  if (lidos.length > 1) {
+    const n0 = await pg.evaluate(() => PED.length), seg = lidos[1].arq;
+    await pg.click('#ras button:has-text("Lançar pedido")'); await pg.waitForTimeout(800);
+    ok(await pg.evaluate(() => PED.length) === n0 + 1, 'lançou o primeiro pedido');
+    ok(await pg.evaluate(a => RAS && RAS.pdfN === a, seg), 'abriu o próximo da fila sozinho');
+    await pg.click('#ras button:has-text("Pular este")').catch(() => {}); await pg.waitForTimeout(300);
+  }
   await b.close();
   const erros = A.erros.filter(e => !/WebSocket|realtime|websocket|ERR_|Failed to load resource/i.test(e));
   ok(!erros.length, 'sem erros no console' + (erros.length ? ': ' + erros.slice(0, 5).join(' | ') : ''));
