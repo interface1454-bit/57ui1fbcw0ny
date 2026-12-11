@@ -78,9 +78,36 @@ e na raiz há `_headers` (Cloudflare Pages / Netlify) e `vercel.json` (Vercel) c
 
 ## Como os dados são guardados
 
-Tabela `pcp_estado`: uma linha por bloco de dados (`ops`, `paradas`, `feed`, `log`, `frm`, `mat`),
-uma por pedido de compra (`ped:<id>`) e uma por foto (`foto:<id>`). Quem salvar por último vence;
-as outras telas abertas atualizam sozinhas.
+Desde a versão 1.9 (Projeto 2 "dados seguros", script `schema_dados_seguros.sql`), cada registro tem sua linha:
+
+| Tabela | O que guarda |
+|---|---|
+| `ordens_producao` | uma linha por OP (`dados` = a OP; colunas prontas: sku, setor_producao, dia, status, qtd_kg, produzido_kg, refugo_kg) |
+| `apontamentos` | cada apontamento (kg, refugo, quem, quando). A soma vai para a OP no servidor (`pcp_apontar`) |
+| `paradas` | uma linha por parada |
+| `recados` | mensagens da Integração entre áreas |
+| `diario_producao` | linhas do histórico do apontamento |
+| `pedidos_compra` / `recebimentos` | um pedido por linha; cada recebimento numa linha própria |
+
+- **Ninguém apaga o trabalho de outro**: a tela manda só o registro que mudou e a versão que tinha visto;
+  `pcp_salvar` junta campo a campo. Se dois mudarem o mesmo campo, fica o último e a tela avisa.
+- **Regras**: setor **e** telas liberadas na aba Admin (`pcp_pode`, `pcp_pode_gravar`). Gravação só pelas funções
+  (`pcp_salvar`, `pcp_apontar`, `pcp_excluir_registro`) ou "só incluir" (paradas, recados, diário, recebimentos).
+- **Histórico**: `pcp_historico('ordens_producao', 'OP-2301')` = quem mudou cada campo (botão 🕘 em Ordens de produção).
+- **Versões antigas (até 1.8)**: continuam usando `pcp_estado`. Os gatilhos `espelho` e `sincronizar` mantêm
+  `pcp_estado` e as tabelas novas iguais, então dá para voltar de versão sem perder nada.
+- `pcp_estado` continua com `frm`, `sig`, `mat`, `perdas` (salvos por `pcp_estado_mesclar`) e as fotos (`foto:<id>`).
+
+### Cópia de segurança e restauração
+
+- Todo dia às 3h (Brasília) o `pg_cron` roda `pcp_backup_fazer()`: cópia completa em `backup_diario`, 30 dias em rodízio.
+- Na aba Admin: lista das cópias, "Fazer cópia agora" e "Baixar" (arquivo JSON para guardar fora do sistema).
+- Restaurar (só no SQL Editor): `select public.pcp_restaurar('2026-12-20');` ou só uma tabela:
+  `select public.pcp_restaurar('2026-12-20', array['ordens_producao']);`. Antes, o estado atual vai para a cópia 99
+  ("antes da última restauração"). Registros que não existiam na cópia vão para a lixeira (nada é removido).
+
+Até a versão 1.8: tabela `pcp_estado`, uma linha por bloco de dados (`ops`, `paradas`, `feed`, `log`, `frm`, `mat`),
+uma por pedido de compra (`ped:<id>`) e uma por foto (`foto:<id>`). Quem salvava por último vencia.
 
 Desde a versão 1.5: tabela `pcp_calendario` (só as exceções: feriado, dia sem produção, sábado/domingo extra; só admin altera;
 para tirar uma exceção o tipo vira `normal`) e tabela `pcp_capacidade` (kg de acabado por turno e turnos de cada setor;
