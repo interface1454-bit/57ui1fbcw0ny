@@ -14,7 +14,13 @@ if 'CAL 2.5' in s: sys.exit('o calendário novo já está aplicado nesse arquivo
 css = open(os.path.join(aqui, 'cal.css'), encoding='utf-8').read()
 js = open(os.path.join(aqui, 'cal.js'), encoding='utf-8').read()
 s = troca(s, '</style>\n</head>', css + '</style>\n</head>')
-s = troca(s, '</script>\n</body>', '</script>\n' + js + '</body>')
+# o calendário precisa entrar ANTES de blocos que embrulham V.plano (ex.: cartão da carteira da 2.5)
+m = s.find('/* v2.5 · Plano sugerido')
+if m >= 0:
+    i = s.rfind('<script>', 0, m)
+    s = s[:i] + js + s[i:]
+else:
+    s = troca(s, '</script>\n</body>', '</script>\n' + js + '</body>')
 if modo == 'teste':
     s = troca(s, '<small>PCP · Palacios Brasil</small>', '<small>PCP · <span style="background:#ffc21a;color:#5a3a00;padding:0 6px;border-radius:5px;font-weight:700">teste calendário</span></small>')
 if modo in ('teste', 'pasta'):

@@ -10,7 +10,7 @@ function mesclar(b, m, a, cam = '', conf = []) {
   conf.push(cam || '(registro)'); return m;
 }
 const USERS = {
-  sabrina: { id: 'u-sab', usuario: 'sabrina', nome_completo: 'Sabrina', setor: 'pcp', ativo: true, telas: ['painel', 'plano', 'formulario', 'calculo', 'ordens', 'produtos', 'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
+  sabrina: { id: 'u-sab', usuario: 'sabrina', nome_completo: 'Sabrina', setor: 'pcp', ativo: true, telas: ['painel', 'plano', 'carteira', 'formulario', 'calculo', 'ordens', 'produtos', 'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
   admin: { id: 'u-adm', usuario: 'admin', nome_completo: 'Admin', setor: 'admin', ativo: true, telas: [] },
   operador: { id: 'u-op', usuario: 'operador', nome_completo: 'Operador', setor: 'producao', ativo: true, telas: ['painel', 'apontamento', 'formulario'] },
   manut: { id: 'u-man', usuario: 'manut', nome_completo: 'Marcos Manutenção', setor: 'manutencao', ativo: true, telas: ['painel', 'apontamento', 'areas'] },
@@ -39,7 +39,7 @@ const DB = {
   pcp_turnos: ['Aves', 'Suínos', 'Bovinos'].flatMap(s => [[1, '06:00:00', '14:00:00'], [2, '14:00:00', '22:00:00'], [3, '22:00:00', '06:00:00']].map(([turno, inicio, fim]) => ({ setor: s, turno, inicio, fim, pausa_min: 0, ativo: turno < 3 }))),
   pcp_versao: [{ id: 1, versao: 'auto' }],
   pcp_materiais: [['ave', 'MP Aves'], ['peru', 'MP Peru'], ['suino', 'MP Suínos'], ['bovino', 'MP Bovinos'], ['temp', 'Tempero (mix de injeção)'], ['sal', 'Sal refinado']].map(([id, nome], i) => ({ id, nome, un: 'kg', dias_aviso: 7, ativo: true, ordem: i + 1 })),
-  estoque_lotes: [], estoque_movimentos: [],
+  estoque_lotes: [], estoque_movimentos: [], carteira_pedidos: [{ id: 'c1', numero: '5001', item: 1, cliente: 'Cliente A', sku: '03.01.01.001', kg: 1500, entrega: '2026-12-16', situacao: 'aberto', urgente: false, origem: 'manual', op_ids: [], obs: '' }], vendas_semanais: [], plano_produtos: [], plano_config: [], plano_sugestoes: [], i9_exportacoes: [],
   chamados: [], chamado_eventos: [], alerta_contatos: [], alerta_prefs: [], alerta_eventos: [], alerta_envios: [],
   alerta_config: [{ id: 1, email_ok: false, whatsapp_ok: false, remetente: null, ultimo_envio: null, ultimo_erro: null }],
   alerta_regras: [['resumo_diario', 'Resumo do dia às 7h', 7, ['admin', 'pcp'], ['sistema', 'email']], ['parada_longa', 'Parada acima do limite', 30, ['admin', 'pcp', 'manutencao', 'producao'], ['sistema', 'email']],
@@ -234,6 +234,8 @@ const T = '/home/user/tcal/';
   const t = await pg.textContent('#main');
   ok(/Plano de produção/.test(t) && /Programar nova OP/.test(t), 'tela nova abre');
   ok(await pg.evaluate(() => /^<h2>[^<]*<\/h2><p class="sub">/.test(V.plano())), 'subtítulo </p> logo no começo (combinado com o Projeto 6)');
+  ok(await pg.evaluate(() => { const h = document.querySelector('#main').innerHTML; return h.indexOf('</p>') < h.indexOf('Programar nova OP') }), 'cartão da carteira (2.5), se houver, entra antes do formulário');
+  console.log('   carteira no plano:', /[Cc]arteira/.test(t));
   ok(await pg.locator('.cz-h.hj').count() === 1, 'hoje aparece destacado uma vez');
   ok(await pg.locator('.cz-op[data-op="OP-2302"]').count() === 1, 'OP-2302 aparece no dia de hoje');
   await pg.screenshot({ path: T + 'semana.png' });
