@@ -122,3 +122,13 @@ admin ou quem tem a tela Plano altera). Cada OP e parada guarda a data em `dt` (
 - O administrador escolhe a versão em uso em `versoes.html` (tabela `pcp_versao`; `auto` = a mais nova).
 - Ao publicar uma versão nova: aumente o número em `versoes.json`, copie a raiz para `versoes/<número>/` e faça push.
 - Os dados do banco são os mesmos para todas as versões.
+
+## Apontamento pelo celular e OEE (versão 2.2)
+
+Script `schema_apontamento_oee.sql` (rode depois de `schema_dados_seguros.sql`; pode rodar de novo):
+
+- `pcp_motivos`: motivos de parada e de refugo. Quem cadastra: administrador ou PCP com a tela Apontamento ou Plano semanal. Nada é apagado: motivo que não serve mais fica inativo. Parada marcada como *planejada* não conta contra a disponibilidade.
+- `pcp_turnos`: turnos de cada setor (início, fim, pausa). O número de turnos ativos fica igual ao de `pcp_capacidade`.
+- Paradas com início e fim: `pcp_parada_registrar` (começa agora ou lança uma parada que já terminou) e `pcp_parada_encerrar`. A hora vem do servidor; só uma parada aberta por setor.
+- `pcp_apontar_oee`: apontamento com motivo do refugo (soma no servidor, como `pcp_apontar`).
+- OEE na tela: disponibilidade = tempo operando ÷ tempo planejado (turnos − paradas planejadas); desempenho = kg (bons + refugo) ÷ (capacidade por minuto × tempo operando); qualidade = bons ÷ (bons + refugo).
