@@ -2204,7 +2204,7 @@ const SIT={aberto:['Aberto','tg-wa'],andamento:['Em andamento','tg-bl'],resolvid
 const PRI={urgente:['Urgente','tg-at',4],normal:['Normal','',24],baixa:['Baixa','',72]};
 const CANAIS=[['sistema','Sistema'],['email','E-mail'],['whatsapp','WhatsApp']];
 const EVN={abriu:'abriu',assumiu:'assumiu',andamento:'começou a atender',resolveu:'resolveu',reabriu:'reabriu',cancelou:'cancelou',responsavel:'passou para',prazo:'mudou o prazo para',comentario:'comentou'};
-let CH=[],CEV=[],PES=[],REG=[],CON=null,PREF=[],ENV=[],EVT={},CFG=null,FILA=[],canal24=null,PRONTO=false;
+let CH=[],CEV=[],PES=[],REG=[],CON=null,CONS=[],PREF=[],ENV=[],EVT={},CFG=null,FILA=[],canal24=null,PRONTO=false;
 const C={f:'abertos',area:'',ab:'',q:'',novo:false};
 const perf=()=>window.AuthGuard&&AuthGuard.perfil?AuthGuard.perfil():null;
 const setor=()=>window.AuthGuard&&AuthGuard.setor?AuthGuard.setor():null;
@@ -2239,13 +2239,13 @@ async function carrega24(){if(!sb)return;const id=euId();
   tudo(()=>sb.from('chamados').select('id,origem,destino,titulo,texto,prioridade,situacao,responsavel,prazo,op_id,aberto_em,iniciado_em,resolvido_em,resolucao,criado_por,seq').order('seq',{ascending:true})).catch(e=>({erro:e})),
   tudo(()=>sb.from('chamado_eventos').select('id,chamado_id,tipo,texto,por,por_nome,em').order('id',{ascending:true})).catch(e=>({erro:e})),
   sb.rpc('pcp_pessoas'),sb.from('alerta_regras').select('tipo,nome,descricao,ativo,limite,setores,canais,ordem').order('ordem'),
-  id?sb.from('alerta_contatos').select('user_id,email,whatsapp').eq('user_id',id).maybeSingle():Promise.resolve({data:null}),
+  id?sb.from('alerta_contatos').select('user_id,email,whatsapp'):Promise.resolve({data:[]}),
   id?sb.from('alerta_prefs').select('tipo,canal,ligado').eq('user_id',id):Promise.resolve({data:[]})]);
  if(Array.isArray(r[0]))CH=limpa(r[0]);else console.warn('chamados',r[0].erro);
  if(Array.isArray(r[1]))CEV=limpa(r[1]);else console.warn('chamado_eventos',r[1].erro);
  if(Array.isArray(r[2].data))PES=limpa(r[2].data);
  if(Array.isArray(r[3].data))REG=limpa(r[3].data);
- CON=r[4].data?limpa(r[4].data):null;PREF=Array.isArray(r[5].data)?r[5].data:[];
+ CONS=Array.isArray(r[4].data)?limpa(r[4].data):[];CON=CONS.find(c=>c.user_id===id)||null;PREF=Array.isArray(r[5].data)?r[5].data:[];
  try{await carregaAvisos()}catch(e){console.warn('avisos',e)}
  try{await carregaFila()}catch(e){console.warn('fila',e)}
  PRONTO=true}
@@ -2368,7 +2368,7 @@ let CONF=null;window.e24Acao=(id,ac)=>umaVez(async()=>{const t=val('e24c_'+id),c
  await depois({assumir:'Chamado assumido',andamento:'Atendimento começou',resolver:'Chamado resolvido',comentario:'Comentário salvo',cancelar:'Chamado cancelado',reabrir:'Chamado reaberto',responsavel:'Responsável trocado',prazo:'Prazo alterado'}[ac])});
 
 /* ---------- tela Avisos ---------- */
-const meuSetorNa=r=>['chamado_novo','chamado_mudou','teste'].includes(r.tipo)||(r.setores||[]).includes(setor())||(r.tipo==='chamado_atrasado');
+const meuSetorNa=r=>['chamado_novo','chamado_mudou','recado_novo','teste'].includes(r.tipo)||(r.setores||[]).includes(setor())||(r.tipo==='chamado_atrasado');
 const ligado=(r,c)=>{const p=PREF.find(x=>x.tipo===r.tipo&&x.canal===c);return p?p.ligado:(r.canais||[]).includes(c)};
 const LIM={resumo_diario:['Hora','h'],parada_longa:['Minutos','min'],op_baixa:['Abaixo de','%']};
 const STE={pendente:['na fila','tg-wa'],enviado:['enviado','tg-ok'],erro:['erro','tg-at'],sem_canal:['não enviado','']};
@@ -2377,7 +2377,7 @@ function cardRegras(){const S=[...AREAS,['admin','Administração']];
 ${REG.filter(r=>r.tipo!=='teste').map(r=>{const t=esc(r.tipo),l=LIM[r.tipo];return `<tr><td><b>${esc(r.nome)}</b><br><small style="color:var(--mut)">${esc(r.descricao||'')}</small></td>
 <td><input type="checkbox" id="rg_a_${t}" ${r.ativo?'checked':''} aria-label="Ligado"></td>
 <td>${l?`<label class="e24lim">${l[0]} <input id="rg_l_${t}" type="number" min="0" value="${r.limite==null?'':+r.limite}" style="width:70px"> ${l[1]}</label>`:'—'}</td>
-<td>${/^chamado_(novo|mudou)$/.test(r.tipo)?'<small>a área do chamado e as pessoas envolvidas</small>':`<div class="e24ck">${S.map(([k,n])=>`<label><input type="checkbox" data-rg="${t}" value="${k}" ${(r.setores||[]).includes(k)?'checked':''}> ${n}</label>`).join('')}</div>`}</td>
+<td>${/^(chamado_(novo|mudou)|recado_novo)$/.test(r.tipo)?'<small>a área do chamado ou do recado e as pessoas envolvidas</small>':`<div class="e24ck">${S.map(([k,n])=>`<label><input type="checkbox" data-rg="${t}" value="${k}" ${(r.setores||[]).includes(k)?'checked':''}> ${n}</label>`).join('')}</div>`}</td>
 <td><div class="e24ck">${CANAIS.map(([k,n])=>`<label><input type="checkbox" data-rc="${t}" value="${k}" ${(r.canais||[]).includes(k)?'checked':''}> ${n}</label>`).join('')}</div></td>
 <td><button class="ghost" onclick="e24Regra('${t}')">Salvar</button></td></tr>`}).join('')}</table>
 <small style="color:var(--mut)">Canais padrão valem para quem não escolheu nada na tabela "O que eu recebo". E-mail e WhatsApp só chegam para quem cadastrou o contato.</small></div>`}
@@ -2388,6 +2388,9 @@ function cardEnvio(){const c=CFG||{};
 ${c.email_ok?'':'<div class="alert">O e-mail ainda não foi configurado: falta guardar GMAIL_USUARIO e GMAIL_SENHA_APP nos segredos das Edge Functions do Supabase. Os avisos continuam chegando no sino.</div>'}
 ${c.ultimo_erro?`<div class="alert r">Último erro: ${esc(c.ultimo_erro)}</div>`:''}
 ${FILA.length?`<table><tr><th>Quando</th><th>Para</th><th>Canal</th><th>Aviso</th><th>Situação</th></tr>${FILA.map(f=>{const v=EVT[f.evento_id]||{},s=STE[f.status]||[f.status,''];return `<tr><td>${dh(f.criado_em)}</td><td>${esc(nomeP(f.user_id))}<br><small style="color:var(--mut)">${esc(f.endereco||'')}</small></td><td>${f.canal==='email'?'E-mail':'WhatsApp'}</td><td>${esc(v.titulo||'')}</td><td><span class="tag ${s[1]}">${s[0]}</span>${f.erro?`<br><small style="color:var(--mut)">${esc(f.erro).slice(0,120)}</small>`:''}</td></tr>`}).join('')}</table>`:'<p class="e24vz">Nenhum e-mail ou WhatsApp na fila ainda.</p>'}</div>`}
+function cardEquipe(){return `<div class="card sc" style="margin-top:12px"><h3>Contatos da equipe <small style="color:var(--mut);font-weight:400">(admin)</small></h3><table><tr><th>Pessoa</th><th>Setor</th><th>E-mail</th><th>WhatsApp</th><th></th></tr>
+${PES.map(p=>{const k=CONS.find(c=>c.user_id===p.id)||{},i=esc(p.id);return `<tr><td>${esc(p.nome)}</td><td>${esc(AN(p.setor))}</td><td><input id="ce_${i}" type="email" value="${esc(k.email||'')}" placeholder="nome@empresa.com.br" style="width:100%;min-width:200px"></td><td><input id="cw_${i}" inputmode="tel" value="${esc(k.whatsapp?String(k.whatsapp).replace(/^55/,''):'')}" placeholder="DDD + número" style="width:140px"></td><td><button class="ghost" onclick="e24ContatoDe('${i}')">Salvar</button></td></tr>`}).join('')}</table></div>`}
+window.e24ContatoDe=id=>umaVez(async()=>{const {error}=await sb.rpc('pcp_aviso_contato',{p_email:val('ce_'+id)||null,p_whatsapp:val('cw_'+id)||null,p_user:id});if(error)return erro(error);await depois('Contato de '+nomeP(id)+' salvo')});
 V.avisos=()=>{const R=REG.filter(r=>r.tipo!=='teste'),c=CON||{},L=ENV.filter(e=>e.canal==='sistema').slice(0,30);
  return `<h2>Avisos</h2><p class="sub">Escolha o que você recebe e por onde.</p>
 <div class="grid c2"><div class="card"><h3>Meus contatos</h3><div class="e24g"><label>E-mail<input id="e24em" type="email" value="${esc(c.email||'')}" placeholder="nome@empresa.com.br" autocomplete="email"></label>
@@ -2398,14 +2401,14 @@ V.avisos=()=>{const R=REG.filter(r=>r.tipo!=='teste'),c=CON||{},L=ENV.filter(e=>
 <div class="card sc" style="margin-top:12px"><h3>O que eu recebo</h3><table class="e24pf"><tr><th>Aviso</th>${CANAIS.map(([,n])=>`<th>${n}</th>`).join('')}</tr>
 ${R.map(r=>{const meu=meuSetorNa(r),t=esc(r.tipo);return `<tr class="${meu?'':'e24off'}"><td><b>${esc(r.nome)}</b>${r.ativo?'':' <span class="tag">desligado</span>'}${meu?'':'<br><small>não é para o seu setor</small>'}</td>${CANAIS.map(([k,n])=>`<td><input type="checkbox" aria-label="${esc(r.nome)}: ${n}" ${ligado(r,k)&&meu?'checked':''} ${meu&&r.ativo?'':'disabled'} onchange="e24Pref('${t}','${k}',this.checked)"></td>`).join('')}</tr>`}).join('')}</table>
 <small style="color:var(--mut)">E-mail e WhatsApp só chegam se o contato estiver preenchido acima.</small></div>
-${gestor()?cardRegras()+cardEnvio():''}`};
+${setor()==='admin'?cardEquipe():''}${gestor()?cardRegras()+cardEnvio():''}`};
 window.e24Contato=()=>umaVez(async()=>{const {error}=await sb.rpc('pcp_aviso_contato',{p_email:val('e24em')||null,p_whatsapp:val('e24wa')||null,p_user:null});if(error)return erro(error);await depois('Contatos salvos')});
 window.e24Pref=(t,c,v)=>umaVez(async()=>{const {error}=await sb.rpc('pcp_aviso_pref',{p_tipo:t,p_canal:c,p_ligado:!!v});if(error){erro(error);return render()}
  const i=PREF.findIndex(x=>x.tipo===t&&x.canal===c);if(i>=0)PREF[i].ligado=!!v;else PREF.push({tipo:t,canal:c,ligado:!!v});toast(v?'Aviso ligado':'Aviso desligado')});
 window.e24Teste=()=>umaVez(async()=>{const {error}=await sb.rpc('pcp_aviso_teste');if(error)return erro(error);
  await depois('Teste enviado: veja o sino'+((CON&&CON.email)?' e seu e-mail em 1 minuto':''))});
 window.e24Regra=t=>umaVez(async()=>{const q=s=>[...document.querySelectorAll(s)].filter(i=>i.checked).map(i=>i.value),l=document.getElementById('rg_l_'+t),r=REG.find(x=>x.tipo===t);
- const a={p_tipo:t,p_ativo:document.getElementById('rg_a_'+t).checked,p_limite:l&&l.value!==''?+l.value:null,p_setores:/^chamado_(novo|mudou)$/.test(t)?null:q(`input[data-rg="${t}"]`),p_canais:q(`input[data-rc="${t}"]`)};
+ const a={p_tipo:t,p_ativo:document.getElementById('rg_a_'+t).checked,p_limite:l&&l.value!==''?+l.value:null,p_setores:/^(chamado_(novo|mudou)|recado_novo)$/.test(t)?null:q(`input[data-rg="${t}"]`),p_canais:q(`input[data-rc="${t}"]`)};
  const {error}=await sb.rpc('pcp_aviso_regra',a);if(error)return erro(error);await depois('Regra salva: '+(r?r.nome:t))});
 window.e24Func=ac=>umaVez(async()=>{if(!sb.functions)return toast('Função de envio indisponível');const {data,error}=await sb.functions.invoke('pcp-avisos',{body:{acao:ac}});
  if(error){toast('Não foi possível falar com a função de envio');console.warn(error);return}
