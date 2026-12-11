@@ -135,3 +135,11 @@ Script `schema_apontamento_oee.sql` (rode depois de `schema_dados_seguros.sql`; 
 
 ## Estoque real e lotes (versão 2.3)
 Rode `schema_estoque.sql` depois de `schema_apontamento_oee.sql`. Cria `pcp_materiais`, `estoque_lotes` e `estoque_movimentos`. Só o servidor grava o estoque, pelas funções `pcp_estoque_entrada`, `pcp_estoque_baixar` (usa primeiro o lote que vence primeiro), `pcp_estoque_estornar` e `pcp_estoque_ajustar`. Libere a tela "Estoque e lotes" para cada pessoa na aba Admin.
+
+## Alertas e chamados entre áreas (versão 2.4)
+Rode `schema_alertas.sql` depois de `schema_estoque.sql` (já aplicado no Supabase em 11/12/2026, migrações `alertas_2_4_parte1` a `parte5`).
+
+- Chamados: `chamados` e `chamado_eventos`, só por função (`pcp_chamado_abrir`, `pcp_chamado_acao`). Precisa da tela Integração entre áreas. Resolvem: a área que atende, o responsável, o PCP ou o admin. Nada é apagado: chamado errado é cancelado com motivo.
+- Avisos: a rotina `pcp_alertas_gerar()` roda a cada minuto (pg_cron `pcp-avisos`) e gera: resumo às 7h (dia com produção), parada não planejada acima do limite, falta de MP, pedido de compra vencido, OP abaixo do planejado no fim do turno e chamado com prazo vencido. Cada pessoa recebe no sino do sistema e, se quiser, por e-mail/WhatsApp (tela Avisos). Admin e PCP ajustam limites e quem recebe.
+- Envio: Edge Function `supabase/functions/pcp-avisos` (Gmail SMTP). Segredos ficam só no painel do Supabase (Edge Functions → Secrets): `GMAIL_USUARIO`, `GMAIL_SENHA_APP` (senha de app do Google); WhatsApp oficial só quando houver conta na Meta (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`). O banco chama a função com um código guardado no Vault (`pcp_avisos_token`), nunca no repositório. Envio que não sai em 24 h deixa de esperar.
+- Falta de MP no servidor usa `pcp_produtos_ref`, cópia do catálogo do site. Produto novo no catálogo: rode de novo o `insert` do catálogo no script.
