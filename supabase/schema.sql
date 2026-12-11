@@ -272,3 +272,81 @@ as $$ begin
 end $$;
 revoke all on function public.pcp_definir_acesso(uuid, text[], boolean) from public, anon;
 grant execute on function public.pcp_definir_acesso(uuid, text[], boolean) to authenticated;
+
+-- =====================================================================
+-- 9) Calendário real e capacidade por setor (versão 1.5)
+--    pcp_calendario: só as EXCEÇÕES ao calendário normal (seg a sex = dia útil).
+--      tipo 'feriado' ou 'parada' = dia sem produção; 'extra' = sábado/domingo com produção;
+--      'normal' = exceção cancelada (o dia volta a ser comum; fica como histórico).
+--      Quem vê: todos os usuários cadastrados. Quem altera: só administrador.
+--    pcp_capacidade: kg de produto acabado por turno e número de turnos de cada setor.
+--      Quem altera: administrador ou quem tem a tela Plano semanal liberada.
+-- =====================================================================
+create table if not exists public.pcp_calendario (
+  data           date primary key,
+  tipo           text not null check (tipo in ('feriado','parada','extra','normal')),
+  nome           text,
+  criado_em      timestamptz not null default now(),
+  atualizado_em  timestamptz not null default now(),
+  atualizado_por uuid
+);
+create table if not exists public.pcp_capacidade (
+  setor          text primary key check (setor in ('Aves','Suínos','Bovinos')),
+  kg_turno       numeric not null default 0 check (kg_turno >= 0),
+  turnos         int not null default 1 check (turnos between 0 and 3),
+  criado_em      timestamptz not null default now(),
+  atualizado_em  timestamptz not null default now(),
+  atualizado_por uuid
+);
+-- SUPOSIÇÃO: números de exemplo; o PCP precisa trocar pelos reais na tela Plano semanal.
+insert into public.pcp_capacidade (setor, kg_turno, turnos) values
+  ('Aves', 6000, 2), ('Suínos', 1500, 2), ('Bovinos', 2500, 2)
+on conflict (setor) do nothing;
+insert into public.pcp_calendario (data, tipo, nome) values
+  ('2026-12-25','feriado','Natal'), ('2027-01-01','feriado','Confraternização Universal')
+on conflict (data) do nothing;
+
+-- Pode usar a tela t? (administrador pode tudo)
+create or replace function public.pcp_pode_tela(t text) returns boolean
+  language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.pcp_usuarios where id = auth.uid() and (admin or t = any(coalesce(telas,'{}')))) $$;
+revoke all on function public.pcp_pode_tela(text) from public, anon;
+grant execute on function public.pcp_pode_tela(text) to authenticated;
+
+alter table public.pcp_calendario enable row level security;
+alter table public.pcp_capacidade enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pcp_calendario' and policyname='pcp_calendario: ler') then
+    create policy "pcp_calendario: ler" on public.pcp_calendario for select to authenticated using (public.pcp_autorizado());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pcp_calendario' and policyname='pcp_calendario: incluir (admin)') then
+    create policy "pcp_calendario: incluir (admin)" on public.pcp_calendario for insert to authenticated with check (public.pcp_eh_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pcp_calendario' and policyname='pcp_calendario: alterar (admin)') then
+    create policy "pcp_calendario: alterar (admin)" on public.pcp_calendario for update to authenticated using (public.pcp_eh_admin()) with check (public.pcp_eh_admin());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pcp_capacidade' and policyname='pcp_capacidade: ler') then
+    create policy "pcp_capacidade: ler" on public.pcp_capacidade for select to authenticated using (public.pcp_autorizado());
+  end if;
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='pcp_capacidade' and policyname='pcp_capacidade: alterar (plano)') then
+    create policy "pcp_capacidade: alterar (plano)" on public.pcp_capacidade for update to authenticated using (public.pcp_pode_tela('plano')) with check (public.pcp_pode_tela('plano'));
+  end if;
+end $$;
+-- Sem permissão de remover linhas: para "tirar" um feriado, o tipo vira 'normal'.
+revoke all on public.pcp_calendario, public.pcp_capacidade from anon, authenticated;
+grant select, insert, update on public.pcp_calendario to authenticated;
+grant select, update on public.pcp_capacidade to authenticated;
+
+create or replace trigger pcp_calendario_carimbo before insert or update on public.pcp_calendario
+  for each row execute function public.pcp_estado_carimbo();
+create or replace trigger pcp_capacidade_carimbo before insert or update on public.pcp_capacidade
+  for each row execute function public.pcp_estado_carimbo();
+
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='pcp_calendario') then
+    alter publication supabase_realtime add table public.pcp_calendario;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='pcp_capacidade') then
+    alter publication supabase_realtime add table public.pcp_capacidade;
+  end if;
+end $$;

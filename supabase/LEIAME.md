@@ -44,6 +44,11 @@ Tabela `pcp_estado`: uma linha por bloco de dados (`ops`, `paradas`, `feed`, `lo
 uma por pedido de compra (`ped:<id>`) e uma por foto (`foto:<id>`). Quem salvar por último vence;
 as outras telas abertas atualizam sozinhas.
 
+Desde a versão 1.5: tabela `pcp_calendario` (só as exceções: feriado, dia sem produção, sábado/domingo extra; só admin altera;
+para tirar uma exceção o tipo vira `normal`) e tabela `pcp_capacidade` (kg de acabado por turno e turnos de cada setor;
+admin ou quem tem a tela Plano altera). Cada OP e parada guarda a data em `dt` (AAAA-MM-DD); o campo antigo `d`
+(posição na lista de dias úteis a partir de 07/12/2026) continua sendo gravado para a versão 1.4 não quebrar (99 = fora de dezembro).
+
 ## Versões do sistema
 
 - A raiz do site (`index.html`) é sempre a versão mais nova.
