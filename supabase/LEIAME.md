@@ -132,3 +132,6 @@ Script `schema_apontamento_oee.sql` (rode depois de `schema_dados_seguros.sql`; 
 - Paradas com início e fim: `pcp_parada_registrar` (começa agora ou lança uma parada que já terminou) e `pcp_parada_encerrar`. A hora vem do servidor; só uma parada aberta por setor.
 - `pcp_apontar_oee`: apontamento com motivo do refugo (soma no servidor, como `pcp_apontar`).
 - OEE na tela: disponibilidade = tempo operando ÷ tempo planejado (turnos − paradas planejadas); desempenho = kg (bons + refugo) ÷ (capacidade por minuto × tempo operando); qualidade = bons ÷ (bons + refugo).
+
+## Estoque real e lotes (versão 2.3)
+Rode `schema_estoque.sql` depois de `schema_apontamento_oee.sql`. Cria `pcp_materiais`, `estoque_lotes` e `estoque_movimentos`. Só o servidor grava o estoque, pelas funções `pcp_estoque_entrada`, `pcp_estoque_baixar` (usa primeiro o lote que vence primeiro), `pcp_estoque_estornar` e `pcp_estoque_ajustar`. Libere a tela "Estoque e lotes" para cada pessoa na aba Admin.

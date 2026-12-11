@@ -19,7 +19,7 @@
   var DOMINIO_LOGIN = 'pcp.donjaime.app';
 
   var TODAS = ['painel', 'plano', 'formulario', 'calculo', 'ordens', 'produtos', 'fotos',
-               'apontamento', 'materiais', 'pedidos', 'areas', 'relatorios'];
+               'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'];
 
   /* Telas que cada setor pode ter (o admin ainda escolhe quais liberar para cada pessoa). */
   var SETORES = Object.freeze({
@@ -27,22 +27,22 @@
     pcp:        { area: 'PCP',           nome: 'Usuário PCP',          telas: TODAS },
     qualidade:  { area: 'Qualidade',     nome: 'Usuário Qualidade',    telas: TODAS },
     comercial:  { area: 'Comercial',     nome: 'Usuário Comercial',    telas: ['painel', 'plano', 'ordens', 'produtos', 'fotos', 'areas', 'relatorios'] },
-    compras:    { area: 'Compras',       nome: 'Usuário Compras',      telas: ['painel', 'materiais', 'pedidos', 'areas', 'relatorios'] },
+    compras:    { area: 'Compras',       nome: 'Usuário Compras',      telas: ['painel', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
     manutencao: { area: 'Manutenção',    nome: 'Usuário Manutenção',   telas: ['painel', 'apontamento', 'areas'] },
-    producao:   { area: 'Produção',      nome: 'Operador de Produção', telas: ['painel', 'ordens', 'formulario', 'apontamento', 'areas'] }
+    producao:   { area: 'Produção',      nome: 'Operador de Produção', telas: ['painel', 'ordens', 'formulario', 'apontamento', 'estoque', 'areas'] }
   });
 
   /* Espelho de public.pcp_pode_gravar (só para avisar antes de tentar; o banco decide). */
   var GRAVA = {
     ops: ['pcp', 'producao'], paradas: ['pcp', 'producao', 'manutencao'], log: ['pcp', 'producao', 'manutencao'],
     feed: '*', frm: ['pcp', 'producao', 'qualidade'], sig: ['pcp', 'producao', 'qualidade'],
-    mat: ['pcp', 'compras'], perdas: ['pcp'], colecoes: '*', ped: ['pcp', 'compras'], foto: ['pcp', 'qualidade']
+    mat: ['pcp', 'compras'], perdas: ['pcp'], colecoes: '*', ped: ['pcp', 'compras'], foto: ['pcp', 'qualidade'], est: ['pcp', 'compras', 'producao']
   };
   var NOMES = {
     ops: 'as ordens de produção', paradas: 'as paradas', log: 'o histórico de apontamentos', feed: 'os recados',
     frm: 'o formulário de separação', sig: 'as assinaturas', mat: 'o estoque de matéria-prima',
     perdas: 'a % de perda dos produtos', ped: 'os pedidos de compra', foto: 'as fotos dos produtos',
-    calendario: 'o calendário', capacidade: 'a capacidade dos setores', usuarios: 'os usuários'
+    est: 'o estoque e os lotes', calendario: 'o calendário', capacidade: 'a capacidade dos setores', usuarios: 'os usuários'
   };
 
   var sb = null, perfil = null;

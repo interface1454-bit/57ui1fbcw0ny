@@ -1,0 +1,23 @@
+/* v2.3 · Estoque real e rastreabilidade de lotes */
+.e23tabs{display:flex;gap:0;flex-wrap:wrap;margin:0 0 12px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.e23tabs button{flex:1 1 auto;font:inherit;font-weight:600;border:0;background:transparent;color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+.e23tabs button[aria-selected="true"]{background:var(--red);color:#fff}
+.e23ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.e23m{font:inherit;text-align:left;cursor:pointer;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;color:var(--ink)}
+.e23m span{font-size:13px;color:var(--mut);font-weight:600}
+.e23m b{font-size:20px}
+.e23m small{font-size:12px;color:var(--mut)}
+.e23m i{font-style:normal}
+.e23m[aria-pressed="true"]{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset;background:var(--redsoft)}
+.e23h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.e23wa{color:#a86200;font-weight:600}
+.e23al{margin:6px 0 0;padding-left:18px}
+.e23al li{margin:2px 0}
+.e23sep.ok{border-left:4px solid var(--ok)}
+.e23sep{border-left:4px solid #ffb81c}
+.e23sep select{width:100%;min-width:180px;max-width:420px}
+.e23sep button{margin-top:8px}
+.e23f label{display:flex;flex-direction:column;gap:3px}
+.e23r{margin-top:12px}
+.e23pn{margin-top:12px;border-left:4px solid #ffb81c}
+@media (max-width:700px){.e23tabs button{flex:1 1 33%;padding:10px 6px;font-size:14px}.e23f label,.e23f input,.e23f select{width:100%!important}.e23sep select{min-width:0;width:100%}}
