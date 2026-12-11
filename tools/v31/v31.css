@@ -1,0 +1,9 @@
+/* 3.1: selo "Ao vivo" no topo */
+#v31vivo{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#1d7a3a;background:#e8f6ec;border-radius:999px;padding:3px 10px 3px 8px;margin-right:6px;white-space:nowrap;user-select:none}
+#v31vivo i{width:8px;height:8px;border-radius:50%;background:#22a447;box-shadow:0 0 0 0 rgba(34,164,71,.5);animation:v31p 2s infinite}
+#v31vivo.caiu{color:#8a5a00;background:#fff4d6}
+#v31vivo.caiu i{background:#f0a400;animation:none}
+#v31vivo.off{display:none}
+@keyframes v31p{0%{box-shadow:0 0 0 0 rgba(34,164,71,.5)}70%{box-shadow:0 0 0 7px rgba(34,164,71,0)}100%{box-shadow:0 0 0 0 rgba(34,164,71,0)}}
+@media (max-width:760px){#v31vivo{padding:6px;margin-right:2px}#v31vivo span{display:none}}
+@media (prefers-reduced-motion:reduce){#v31vivo i{animation:none}}
