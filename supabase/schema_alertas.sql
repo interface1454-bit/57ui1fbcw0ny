@@ -945,3 +945,34 @@ exception when others then
 end $$;
 revoke all on function public.pcp_recado_aviso() from public, anon, authenticated;
 create or replace trigger aviso after insert on public.recados for each row execute function public.pcp_recado_aviso();
+
+-- 14) Boas-vindas: o admin cadastra o e-mail junto com o usuário e a pessoa recebe um e-mail (SEM a senha)
+--     (11/12, pedido do Well; migração alertas_parte7_boas_vindas). Todo e-mail termina com
+--     "Atenciosamente, Equipe PCP Don Jaime" (feito na Edge Function pcp-avisos).
+insert into public.alerta_regras (tipo, nome, descricao, limite, setores, canais, ativo, ordem)
+values ('boas_vindas', 'Boas-vindas ao novo usuário', 'E-mail para a pessoa quando o administrador cria o usuário dela (sem senha).', null, '{}', '{sistema,email}', true, 10)
+on conflict (tipo) do nothing;
+
+create or replace function public.pcp_aviso_boas_vindas(p_login text, p_email text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p public.profiles; e text := nullif(lower(btrim(coalesce(p_email, ''))), ''); ev bigint;
+begin
+  if not public.pcp_eh_admin() then perform public.pcp_negar('Só o administrador cadastra usuários'); end if;
+  select * into p from public.profiles where usuario = lower(btrim(p_login));
+  if p.id is null then perform public.pcp_negar('Usuário não encontrado'); end if;
+  if e is null then return jsonb_build_object('enviado', false); end if;
+  if e !~* '^[^@\s<>"'']+@[^@\s<>"'']+\.[a-z]{2,}$' then perform public.pcp_negar('E-mail inválido'); end if;
+  insert into public.alerta_contatos (user_id, email, atualizado_em, atualizado_por) values (p.id, e, now(), auth.uid())
+  on conflict (user_id) do update set email = excluded.email, atualizado_em = now(), atualizado_por = auth.uid();
+  ev := public.pcp_alerta_emitir('boas_vindas', 'bv:' || p.id || ':' || extract(epoch from clock_timestamp())::bigint,
+    'Seu acesso ao sistema PCP Don Jaime',
+    'Seu acesso ao sistema de PCP da Don Jaime foi criado.' || E'\n' ||
+    'USUÁRIO: ' || p.usuario || E'\n' ||
+    'SETOR: ' || public.pcp_area_nome(p.setor) || E'\n' ||
+    'A senha é passada pelo administrador. Por segurança, ela não vai por e-mail. Pelo sistema você vai receber os avisos, recados e chamados da sua área.',
+    'painel', jsonb_build_object('usuario', p.usuario), '{}', array[p.id]);
+  perform public.pcp_avisos_chamar();
+  return jsonb_build_object('enviado', ev is not null);
+end $$;
+revoke all on function public.pcp_aviso_boas_vindas(text, text) from public, anon;
+grant execute on function public.pcp_aviso_boas_vindas(text, text) to authenticated;

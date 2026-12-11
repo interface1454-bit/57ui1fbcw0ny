@@ -184,7 +184,7 @@ const LIM={resumo_diario:['Hora','h'],parada_longa:['Minutos','min'],op_baixa:['
 const STE={pendente:['na fila','tg-wa'],enviado:['enviado','tg-ok'],erro:['erro','tg-at'],sem_canal:['não enviado','']};
 function cardRegras(){const S=[...AREAS,['admin','Administração']];
  return `<div class="card sc"><h3>Regras dos avisos <small style="color:var(--mut);font-weight:400">(admin e PCP)</small></h3><table class="e24rg"><tr><th>Aviso</th><th>Ligado</th><th>Limite</th><th>Quem recebe</th><th>Canais padrão</th><th></th></tr>
-${REG.filter(r=>r.tipo!=='teste').map(r=>{const t=esc(r.tipo),l=LIM[r.tipo];return `<tr><td><b>${esc(r.nome)}</b><br><small style="color:var(--mut)">${esc(r.descricao||'')}</small></td>
+${REG.filter(r=>r.tipo!=='teste'&&r.tipo!=='boas_vindas').map(r=>{const t=esc(r.tipo),l=LIM[r.tipo];return `<tr><td><b>${esc(r.nome)}</b><br><small style="color:var(--mut)">${esc(r.descricao||'')}</small></td>
 <td><input type="checkbox" id="rg_a_${t}" ${r.ativo?'checked':''} aria-label="Ligado"></td>
 <td>${l?`<label class="e24lim">${l[0]} <input id="rg_l_${t}" type="number" min="0" value="${r.limite==null?'':+r.limite}" style="width:70px"> ${l[1]}</label>`:'—'}</td>
 <td>${/^(chamado_(novo|mudou)|recado_novo)$/.test(r.tipo)?'<small>a área do chamado ou do recado e as pessoas envolvidas</small>':`<div class="e24ck">${S.map(([k,n])=>`<label><input type="checkbox" data-rg="${t}" value="${k}" ${(r.setores||[]).includes(k)?'checked':''}> ${n}</label>`).join('')}</div>`}</td>
@@ -201,7 +201,7 @@ ${FILA.length?`<table><tr><th>Quando</th><th>Para</th><th>Canal</th><th>Aviso</t
 function cardEquipe(){return `<div class="card sc" style="margin-top:12px"><h3>Contatos da equipe <small style="color:var(--mut);font-weight:400">(admin)</small></h3><table><tr><th>Pessoa</th><th>Setor</th><th>E-mail</th><th>WhatsApp</th><th></th></tr>
 ${PES.map(p=>{const k=CONS.find(c=>c.user_id===p.id)||{},i=esc(p.id);return `<tr><td>${esc(p.nome)}</td><td>${esc(AN(p.setor))}</td><td><input id="ce_${i}" type="email" value="${esc(k.email||'')}" placeholder="nome@empresa.com.br" style="width:100%;min-width:200px"></td><td><input id="cw_${i}" inputmode="tel" value="${esc(k.whatsapp?String(k.whatsapp).replace(/^55/,''):'')}" placeholder="DDD + número" style="width:140px"></td><td><button class="ghost" onclick="e24ContatoDe('${i}')">Salvar</button></td></tr>`}).join('')}</table></div>`}
 window.e24ContatoDe=id=>umaVez(async()=>{const {error}=await sb.rpc('pcp_aviso_contato',{p_email:val('ce_'+id)||null,p_whatsapp:val('cw_'+id)||null,p_user:id});if(error)return erro(error);await depois('Contato de '+nomeP(id)+' salvo')});
-V.avisos=()=>{const R=REG.filter(r=>r.tipo!=='teste'),c=CON||{},L=ENV.filter(e=>e.canal==='sistema').slice(0,30);
+V.avisos=()=>{const R=REG.filter(r=>r.tipo!=='teste'&&r.tipo!=='boas_vindas'),c=CON||{},L=ENV.filter(e=>e.canal==='sistema').slice(0,30);
  return `<h2>Avisos</h2><p class="sub">Escolha o que você recebe e por onde.</p>
 <div class="grid c2"><div class="card"><h3>Meus contatos</h3><div class="e24g"><label>E-mail<input id="e24em" type="email" value="${esc(c.email||'')}" placeholder="nome@empresa.com.br" autocomplete="email"></label>
 <label>WhatsApp<input id="e24wa" inputmode="tel" value="${esc(c.whatsapp?String(c.whatsapp).replace(/^55/,''):'')}" placeholder="DDD + número"></label></div>
@@ -223,6 +223,22 @@ window.e24Regra=t=>umaVez(async()=>{const q=s=>[...document.querySelectorAll(s)]
 window.e24Func=ac=>umaVez(async()=>{if(!sb.functions)return toast('Função de envio indisponível');const {data,error}=await sb.functions.invoke('pcp-avisos',{body:{acao:ac}});
  if(error){toast('Não foi possível falar com a função de envio');console.warn(error);return}
  await depois(ac==='status'?'Situação atualizada':`Fila enviada: ${data&&data.enviados||0} enviado(s), ${data&&data.falhas||0} com erro`)});
+
+/* cadastro de usuário (Admin): e-mail da pessoa + e-mail de boas-vindas (sem a senha) */
+let NUM24='';const nuMsg=t=>{NUM24=t;const m=document.getElementById('nuM');if(m)m.textContent=t};
+if(V.admin){const ad0=V.admin;V.admin=function(){let h=ad0.apply(this,arguments);if(typeof h!=='string'||h.indexOf('id="nuN"')<0||h.indexOf('id="nuE"')>=0)return h;
+ if(NUM24)h=h.replace(/(<div id="nuM"[^>]*>)<\/div>/,(x,a)=>a+esc(NUM24)+'</div>');
+ return h.replace(/(<label[^>]*>Nome<br><input id="nuN"[^>]*><\/label>)/,'$1\n<label style="display:block;margin:6px 0">E-mail da pessoa <small style="color:var(--mut)">(recebe as boas-vindas; a senha não vai no e-mail)</small><br><input id="nuE" type="email" autocomplete="off" placeholder="nome@empresa.com.br" style="max-width:260px"></label>')}}
+const cu0=window.admCriarUsuario;
+if(typeof cu0==='function')window.admCriarUsuario=async function(){NUM24='';const ce=document.getElementById('nuE'),e=ce?ce.value.trim().toLowerCase():'',u=(document.getElementById('nuU')||{}).value;
+ if(e&&!/^[^@\s<>"']+@[^@\s<>"']+\.[a-z]{2,}$/i.test(e)){const m=document.getElementById('nuM');if(m)m.textContent='E-mail inválido: confira o endereço da pessoa.';return}
+ const r=await cu0.apply(this,arguments),m=document.getElementById('nuM');
+ if(!e||!m||!/^Pronto/.test(m.textContent))return r;
+ const base=m.textContent;nuMsg(base+' Enviando e-mail de boas-vindas…');
+ const {data,error}=await sb.rpc('pcp_aviso_boas_vindas',{p_login:String(u||'').trim().toLowerCase(),p_email:e});
+ if(error){nuMsg(base+' O e-mail de boas-vindas não saiu: '+error.message);return r}
+ nuMsg(base+(data&&data.enviado?` E-mail de boas-vindas a caminho de ${e} (chega em até 1 minuto).`:' E-mail de boas-vindas não enviado.'));
+ const ce2=document.getElementById('nuE');if(ce2)ce2.value='';return r};
 
 /* tela Avisos sempre liberada (cada um cuida dos próprios avisos), fora da lista de telas do Admin */
 const pv0=window.podeVer;window.podeVer=function(v){return v==='avisos'?!!me:pv0.apply(this,arguments)};

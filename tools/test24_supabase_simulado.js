@@ -1,6 +1,6 @@
 // Teste da 2.4 (alertas e chamados entre áreas) com um Supabase simulado (o host real é bloqueado daqui).
 const { chromium, devices } = require('playwright');
-const BASE_URL = 'http://127.0.0.1:8765/index.html';
+const BASE_URL = process.env.URL24 || 'http://127.0.0.1:8765/index.html';
 const SB = 'https://hguergtcflbezdidvwyl.supabase.co';
 const J = JSON.stringify, cl = o => o == null ? o : JSON.parse(J(o));
 const ehObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -41,7 +41,7 @@ const DB = {
   alerta_regras: [['resumo_diario', 'Resumo do dia às 7h', 7, ['admin', 'pcp'], ['sistema', 'email']], ['parada_longa', 'Parada acima do limite', 30, ['admin', 'pcp', 'manutencao', 'producao'], ['sistema', 'email']],
     ['mp_falta', 'Matéria-prima abaixo do necessário', null, ['admin', 'pcp', 'compras'], ['sistema', 'email']], ['pedido_vencido', 'Pedido de compra vencido', null, ['admin', 'pcp', 'compras'], ['sistema', 'email']],
     ['op_baixa', 'OP abaixo do planejado no turno', 80, ['admin', 'pcp', 'producao'], ['sistema', 'email']], ['chamado_novo', 'Chamado novo para a minha área', null, [], ['sistema', 'email']],
-    ['chamado_mudou', 'Chamado que eu abri ou cuido mudou', null, [], ['sistema']], ['chamado_atrasado', 'Chamado com prazo vencido', null, ['admin', 'pcp'], ['sistema', 'email']], ['teste', 'Aviso de teste', null, [], ['sistema', 'email', 'whatsapp']]]
+    ['chamado_mudou', 'Chamado que eu abri ou cuido mudou', null, [], ['sistema']], ['chamado_atrasado', 'Chamado com prazo vencido', null, ['admin', 'pcp'], ['sistema', 'email']], ['teste', 'Aviso de teste', null, [], ['sistema', 'email', 'whatsapp']], ['boas_vindas', 'Boas-vindas ao novo usuário', null, [], ['sistema', 'email']]]
     .map(([tipo, nome, limite, setores, canais], i) => ({ tipo, nome, descricao: 'desc ' + tipo, ativo: true, limite, setores, canais, ordem: i + 1 })),
 };
 Object.values(DB).forEach(t => t.forEach(r => { r.seq = seq++; r.criado_em = now(); if (r.dados) r.dados = JB(r.dados) }));
@@ -177,6 +177,9 @@ function rpc(fn, a, u) {
   if (fn === 'pcp_backup_lista') return [200, [{ slot: 14, dia: '2026-12-10', feito_em: now(), linhas: 31, tamanho_kb: 12 }]];
   if (fn === 'pcp_backup_agora') return [200, 31];
   if (fn === 'pcp_backup_baixar') return [200, { sistema: 'PCP Don Jaime', dia: '2026-12-10', tabelas: { ordens_producao: DB.ordens_producao } }];
+  if (fn === 'pcp_criar_usuario') { if (u.setor !== 'admin') return nega('Só o administrador cadastra usuários'); if (a.senha_admin !== 'adm12345') return nega('Senha de administrador incorreta'); USERS[a.login] = { id: 'u-' + a.login, usuario: a.login, nome_completo: a.nome || a.login, setor: a.area, ativo: true, telas: [] }; LOG.push([u.usuario, 'criar', a]); return [200, null] }
+  if (fn === 'pcp_aviso_boas_vindas') { if (u.setor !== 'admin') return nega('Só o administrador cadastra usuários'); const p = USERS[a.p_login]; if (!p) return nega('Usuário não encontrado'); if (!a.p_email) return [200, { enviado: false }];
+    DB.alerta_contatos.push({ user_id: p.id, email: a.p_email, whatsapp: null }); const ev = emitir('boas_vindas', 'bv:' + p.id, 'Seu acesso ao sistema PCP Don Jaime', 'USUÁRIO: ' + p.usuario, 'painel', {}, [], [p.id]); return [200, { enviado: !!ev }] }
   if (fn === 'pcp_listar_perfis') return [200, Object.values(USERS)];
   return [200, null];
 }
@@ -308,6 +311,16 @@ const T = '/home/user/testes24/';
   await pa.fill('#ce_u-sab', 'sabrina@empresa.com.br'); await pa.click('tr:has(#ce_u-sab) button'); await pa.waitForTimeout(500);
   ok((DB.alerta_contatos.find(c => c.user_id === 'u-sab') || {}).email === 'sabrina@empresa.com.br', 'admin cadastra o e-mail de outra pessoa');
   await pa.screenshot({ path: T + 'avisos-admin.png', fullPage: true });
+  await pa.evaluate(() => { location.hash = 'admin' }); await pa.waitForTimeout(900);
+  ok(!!(await pa.$('#nuE')), 'cadastro de usuário tem campo de e-mail');
+  await pa.fill('#nuU', 'joana'); await pa.fill('#nuN', 'Joana Qualidade'); await pa.fill('#nuE', 'joana@'); await pa.fill('#nuS', 'segredo123'); await pa.fill('#nuAdm', 'adm12345');
+  await pa.click('button:has-text("Salvar usuário")'); await pa.waitForTimeout(500);
+  ok(/E-mail inválido/.test(await pa.textContent('#nuM')) && !USERS.joana, 'e-mail errado não deixa salvar');
+  await pa.fill('#nuE', 'Joana@Empresa.com.br'); await pa.click('button:has-text("Salvar usuário")'); await pa.waitForTimeout(1200);
+  const bv = DB.alerta_eventos.find(v => v.tipo === 'boas_vindas');
+  ok(USERS.joana && (DB.alerta_contatos.find(c => c.user_id === 'u-joana') || {}).email === 'joana@empresa.com.br' && bv && !/segredo123/.test(JSON.stringify(bv)), 'usuário criado, e-mail guardado e boas-vindas emitidas sem a senha');
+  ok(/boas-vindas a caminho de joana@empresa\.com\.br/.test(await pa.textContent('#nuM')), 'tela confirma o envio das boas-vindas (mesmo depois de recarregar a lista)');
+  await pa.screenshot({ path: T + 'admin-cadastro-email.png', fullPage: true });
   await b4.close();
   const erros = [...A.erros, ...B.erros, ...S.erros, ...D.erros].filter(e => !/WebSocket|realtime|websocket|ERR_|Failed to load resource/i.test(e));
   ok(!erros.length, 'sem erros no console' + (erros.length ? ': ' + erros.slice(0, 5).join(' | ') : ''));
