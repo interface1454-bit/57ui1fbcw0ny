@@ -107,11 +107,12 @@
   function setor() { return perfil ? perfil.setor : null; }
   function area() { var s = SETORES[setor()]; return s ? s.area : '—'; }
   function ehAdmin() { return setor() === 'admin'; }
-  function telaDoSetor(v) { var s = SETORES[setor()]; return !!s && s.telas.indexOf(v) >= 0; }
+  function telaDoSetor(v) { var s = SETORES[setor()]; return !!s && (v === 'avisos' || s.telas.indexOf(v) >= 0); }
   function podeTela(v) {
     if (!perfil) return false;
     if (ehAdmin()) return true;
     if (v === 'admin') return false;
+    if (v === 'avisos') return true;   /* cada um cuida dos próprios avisos */
     return telaDoSetor(v) && (perfil.telas || []).indexOf(v) >= 0;
   }
   function podeGravar(k, so) {
