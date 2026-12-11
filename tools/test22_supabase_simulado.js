@@ -14,6 +14,8 @@ const USERS = {
   admin: { id: 'u-adm', usuario: 'admin', nome_completo: 'Admin', setor: 'admin', ativo: true, telas: [] },
   operador: { id: 'u-op', usuario: 'operador', nome_completo: 'Operador', setor: 'producao', ativo: true, telas: ['painel', 'apontamento'] },
 };
+// o Postgres (jsonb) devolve as chaves em outra ordem (mais curta primeiro): o simulador faz igual
+const JB = o => Array.isArray(o) ? o.map(JB) : o && typeof o === 'object' ? Object.keys(o).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).reduce((r, k) => { r[k] = JB(o[k]); return r }, {}) : o;
 let seq = 1;
 const now = () => new Date().toISOString();
 const DB = {
@@ -30,7 +32,7 @@ const DB = {
   pcp_turnos: ['Aves', 'Suínos', 'Bovinos'].flatMap(s => [[1, '06:00:00', '14:00:00'], [2, '14:00:00', '22:00:00'], [3, '22:00:00', '06:00:00']].map(([turno, inicio, fim]) => ({ setor: s, turno, inicio, fim, pausa_min: 0, ativo: turno < 3 }))),
   pcp_versao: [{ id: 1, versao: 'auto' }],
 };
-Object.values(DB).forEach(t => t.forEach(r => { r.seq = seq++; r.criado_em = now() }));
+Object.values(DB).forEach(t => t.forEach(r => { r.seq = seq++; r.criado_em = now(); if (r.dados) r.dados = JB(r.dados) }));
 const LOG = []; // chamadas recebidas
 const HIST = [];
 function tokenDe(u) { const p = Buffer.from(J({ sub: USERS[u].id, exp: 4e9, role: 'authenticated', email: u + '@pcp.donjaime.app' })).toString('base64url'); return 'e30.' + p + '.x' }
@@ -58,7 +60,7 @@ function rpc(fn, a, u) {
     }
     const conf = []; const v = mesclar(a.base, a.novo, row.dados, '', conf);
     Object.keys(v).forEach(k => { if (J(v[k]) !== J(row.dados[k])) HIST.push([u.nome_completo, nid, k, row.dados[k], v[k]]) });
-    row.dados = v; return [200, { id: nid, dados: v, conflitos: conf, renumerada: false }];
+    row.dados = JB(v); return [200, { id: nid, dados: row.dados, conflitos: conf, renumerada: false }];
   }
   if (fn === 'pcp_apontar') {
     if (!['admin', 'pcp', 'producao'].includes(u.setor) || (u.setor !== 'admin' && !u.telas.includes('apontamento'))) return [403, { code: '42501', message: 'Seu setor ou suas telas liberadas não permitem apontar produção' }];
@@ -83,7 +85,7 @@ function rpc(fn, a, u) {
     const r = DB.paradas.find(p => p.id === a.p_id); const d = r.dados; if (!d.aberta) return [200, d];
     const fim = new Date(Date.now() + 61000).toISOString(); Object.assign(d, { fim, aberta: false, min: Math.max(1, Math.round((Date.parse(fim) - Date.parse(d.ini)) / 60000)) }); return [200, d];
   }
-  if (fn === 'pcp_estado_mesclar') { const row = DB.pcp_estado.find(r => r.chave === a.p_chave); const conf = []; row.dados = mesclar(a.base, a.novo, row.dados, '', conf); return [200, { dados: row.dados, conflitos: conf }] }
+  if (fn === 'pcp_estado_mesclar') { const row = DB.pcp_estado.find(r => r.chave === a.p_chave); const conf = []; row.dados = JB(mesclar(a.base, a.novo, row.dados, '', conf)); return [200, { dados: row.dados, conflitos: conf }] }
   if (fn === 'pcp_excluir_registro') { const r = DB[a.tabela].find(r => r.id === a.p_id); if (r) r.deleted_at = now(); return [200, true] }
   if (fn === 'pcp_historico') return [200, HIST.filter(h => h[1] === a.p_id).map(h => ({ em: now(), quem: h[0], campo: h[2], antes: h[2] === 'apontamento' ? null : h[3] ?? null, depois: h[2] === 'apontamento' ? { kg: h[3], refugo: 0, origem: 'tela' } : h[4] ?? null })).reverse()];
   if (fn === 'pcp_backup_lista') return [200, [{ slot: 14, dia: '2026-12-10', feito_em: now(), linhas: 31, tamanho_kb: 12 }]];
@@ -183,6 +185,10 @@ const T = '/home/user/testes22/';
   await browser.close().catch(() => {});
   // PCP no computador: painel, relatórios e cadastros
   const b2 = await chromium.launch(); const A = await entra(b2, 'sabrina');
+  await A.pg.evaluate(() => { M.ave.est = 21000; frm.rec.mix = 9.5; render() }); await A.pg.waitForTimeout(1500);
+  { const n0 = LOG.length; await A.pg.evaluate(() => { window.__r = 0; const r = window.render; window.render = function () { window.__r++; return r.apply(this, arguments) } }); await A.pg.waitForTimeout(4000);
+    const n = LOG.length - n0, r = await A.pg.evaluate(() => window.__r);
+    if (n) console.log(J(LOG.slice(n0, n0 + 2))); ok(n === 0 && r === 0, `tela parada não fica salvando nem redesenhando (${n} chamadas, ${r} redesenhos em 4 s)`) }
   await A.pg.evaluate(() => { location.hash = 'painel' }); await A.pg.waitForTimeout(800);
   const ptxt = await A.pg.textContent('#main');
   ok(!/simplificado/.test(ptxt) && /OEE da semana por componente/.test(ptxt) && /Maiores motivos de parada/.test(ptxt) && /Peso fora do padrão/.test(ptxt), 'painel com OEE real e Pareto');
