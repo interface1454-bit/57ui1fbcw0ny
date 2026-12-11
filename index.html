@@ -262,6 +262,90 @@ main.ux-in>*:nth-child(2){animation-delay:.03s}main.ux-in>*:nth-child(3){animati
  #login .form{padding:24px 22px}
 }
 @media(prefers-reduced-motion:reduce){.lg-mos>div{opacity:1}}
+/* v2.0 · Novo visual: menu com perfil, barra superior, painel em cartões e abas no celular (só visual) */
+:root{--v2red:#b3202a;--v2red2:#8f1820}
+body{background:#f6f4f2}
+:root[data-theme="dark"] body{background:var(--bg)}
+aside{width:240px;background:linear-gradient(180deg,var(--v2red) 0%,var(--v2red2) 100%);padding:14px 12px;box-shadow:2px 0 12px rgba(0,0,0,.08)}
+aside>h1,aside>small{display:none}
+.v2brand{display:flex;align-items:center;gap:10px;margin:2px 6px 14px}
+.v2brand img{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.v2brand b{display:block;font-size:15px;letter-spacing:.6px}.v2brand small{display:block;font-size:11.5px;opacity:.8;margin:0}
+aside .user{display:flex;gap:10px;align-items:flex-start;margin:0 2px 14px;padding:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:12px}
+.v2av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#fff;color:var(--v2red)}
+.v2u{min-width:0;flex:1}.v2u b{font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2u span{display:block;opacity:.85}
+.v2on{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}.v2on i{width:7px;height:7px;border-radius:50%;background:#46d483;flex-shrink:0}.v2on i.err{background:#ffc21a}
+.v2on #nst{font-size:11px!important;opacity:.9}
+aside .user button{margin:0 0 0 auto;padding:2px 9px;font-size:11px;border-radius:6px}
+aside a{padding:8px 10px;border-radius:8px;font-size:13.5px;opacity:.92;gap:10px}
+aside a::before{content:none!important}
+aside a svg.v2i{width:18px;height:18px;flex-shrink:0;opacity:.95}
+aside a.on{background:rgba(255,255,255,.18);box-shadow:none;opacity:1}
+aside a:not(.on):hover{background:rgba(255,255,255,.1)}
+.v2col{flex:1;min-width:0;display:flex;flex-direction:column}
+#v2top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 24px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+:root[data-theme="dark"] #v2top{background:rgba(36,31,31,.92)}
+.v2tt{flex:1;min-width:0}.v2tt b{display:block;font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v2tt span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2busca{display:flex;align-items:center;gap:8px;width:230px;padding:8px 12px;background:var(--card);color:var(--mut);border:1px solid var(--line);border-radius:10px;font-weight:400;font-size:13px;text-align:left}
+.v2busca kbd{margin-left:auto;font:11px system-ui;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.v2busca:hover{border-color:var(--red);color:var(--ink);filter:none}
+.v2ic{position:relative;background:transparent;color:var(--ink);padding:7px;border-radius:10px;display:flex}.v2ic:hover{background:var(--redsoft);filter:none}
+.v2ic em{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:9px;background:var(--red);color:#fff;font:700 10px/16px system-ui;text-align:center;padding:0 4px;font-style:normal}
+#v2top .v2av{background:var(--v2red);color:#fff;width:34px;height:34px;font-size:13px}
+#v2menu,.v2mb,.v2tb{display:none}
+#app{animation-fill-mode:backwards!important}
+.v2tb{align-items:center;gap:8px;flex:1;min-width:0}.v2tb img{width:32px;height:32px;border-radius:50%}.v2tb b{display:block;font-size:14px;line-height:1.1}.v2tb small{display:block;font-size:11px;color:var(--mut)}
+main{padding:20px 24px}
+.v2hid,.v2aj{display:none!important}
+.v2ex{margin:14px 0 0;font-size:13px}.v2ex a{color:var(--mut)}
+.v2como{margin-top:14px;font-size:13px;color:var(--mut)}.v2como summary{cursor:pointer;color:var(--ink);font-weight:600}.v2como ul{margin:8px 0 0;padding-left:18px}
+/* Painel */
+.v2k{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.v2c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.v2c h3{margin:0 0 12px;font-size:15px}
+.v2kh{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;color:var(--ink)}.v2kh svg{color:var(--mut)}
+.v2kb{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.v2kv{font-size:30px;font-weight:700;line-height:1.05}.v2kv.bad{color:var(--red)}.v2kv.good{color:var(--ok)}
+.v2km{font-size:12px;color:var(--mut);margin-top:4px}.v2km b{font-weight:600}
+.v2ring{width:52px;height:52px;flex-shrink:0}
+.v2pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700}.v2pill.ok{background:var(--oksoft);color:var(--ok)}.v2pill.bad{background:var(--redsoft);color:var(--red)}.v2pill.mut{background:var(--line);color:var(--mut)}
+.v2r2{display:grid;gap:14px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);margin-top:14px}
+.v2ch svg{width:100%;height:auto;display:block}.v2ch text{font:11px system-ui;fill:var(--mut)}
+.v2leg{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--mut);margin-top:4px}.v2leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.v2al{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:13.5px;background:var(--redsoft);border:1px solid #f3c9c6;color:var(--ink)}
+.v2al.w{background:var(--warnsoft);border-color:#f2dcab}.v2al.ok{background:var(--oksoft);border-color:#bfe3cd}
+.v2al svg{flex-shrink:0;margin-top:1px;color:var(--red)}.v2al.w svg{color:var(--warn)}.v2al.ok svg{color:var(--ok)}
+.v2al a{color:var(--red);font-weight:600}
+.v2als{max-height:300px;overflow:auto;margin-right:-6px;padding-right:6px}
+.v2st{margin-top:14px}.v2st table td{padding:11px 8px}.v2st th{padding:8px}
+.v2bar{display:flex;align-items:center;gap:10px}.v2bar .meter{flex:1;max-width:160px;height:8px}
+.v2bar .meter i{background:var(--ok);border-radius:9px}
+.v2sm{display:none}
+@media(max-width:1100px){.v2k{grid-template-columns:repeat(2,minmax(0,1fr))}.v2r2{grid-template-columns:1fr}}
+/* Celular: gaveta lateral + barra de abas */
+@media(max-width:760px){
+ .app{flex-direction:row}
+ aside{position:fixed!important;top:0;left:0;bottom:0;width:270px!important;height:100vh;z-index:60;transform:translateX(-105%);transition:transform .25s cubic-bezier(.2,.7,.2,1);display:block!important;overflow-y:auto;padding:14px 12px 80px}
+ aside.aberto{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
+ aside a{display:flex!important;width:auto}aside a[style*="none"]{display:none!important}
+ aside #menuBt{display:none!important}
+ #v2top{padding:10px 12px;gap:8px}
+ #v2menu{display:flex}
+ .v2busca{display:none}
+ .v2tt{display:none}.v2tb{display:flex}
+ main{padding:14px 12px 86px}
+ .v2hid{display:block!important}
+ main>h2.v2hid{font-size:19px}
+ .v2k{grid-template-columns:1fr 1fr;gap:10px}.v2c{padding:12px 13px}.v2kv{font-size:23px}.v2ring{width:40px;height:40px}
+ .v2st table{display:none}.v2sm{display:block}
+ .v2mb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+ .v2mb a,.v2mb button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mut);text-decoration:none;background:none;border:0;padding:4px 0;font-weight:500}
+ .v2mb .on{color:var(--red);font-weight:700}
+ .v2mb svg{width:22px;height:22px}
+ #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+.v2sr{display:flex;align-items:center;justify-content:space-between;padding:11px 2px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}.v2sr small{display:block;color:var(--mut);font-size:12px}
+@media print{#v2top,.v2mb{display:none!important}.v2hid{display:block!important}}
 </style>
 </head>
 <body>
@@ -1098,6 +1182,109 @@ marcaTeclas();
 /* v1.7 · Tela de login: mostrar senha e selo do servidor (só visual) */
 function lgOlho(){const i=document.getElementById('ls'),b=document.getElementById('lgOlho'),v=i.type==='password';i.type=v?'text':'password';b.setAttribute('aria-label',v?'Esconder senha':'Mostrar senha');b.title=b.getAttribute('aria-label');b.style.color=v?'#c0211f':'';i.focus()}
 (()=>{const e=document.getElementById('lgOn');if(!e)return;const f=()=>{const on=navigator.onLine&&!!window.supabase;e.classList.toggle('off',!on);e.querySelector('b').textContent=on?'Servidor Online':'Sem conexão'};f();addEventListener('online',f);addEventListener('offline',f)})();
+</script>
+<script>
+/* v2.0 · Novo visual (só visual: usa os mesmos dados e cálculos do sistema) */
+(()=>{
+const S=(d,w)=>`<svg class="v2i" width="${w||18}" height="${w||18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={painel:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+plano:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+formulario:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/>',
+calculo:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h1M16 16h0"/>',
+ordens:'<path d="M3 21V10l6 4V10l6 4V6l6 3v12z"/><path d="M7 18h2M12 18h2M17 18h1"/>',
+produtos:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+fotos:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/>',
+apontamento:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+materiais:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+pedidos:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+areas:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.7"/>',
+relatorios:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+admin:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+mais:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+sino:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+busca:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+alerta:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h0"/>',
+ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',sobe:'<path d="M3 17l6-6 4 4 8-8M14 7h7v7"/>',relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
+window.V2IC=IC;
+const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'?';
+const nomeU=()=>{try{const U=USERS[me]||{};return (PERF&&PERF.nome)||U.nome||me||''}catch(e){return ''}};
+const areaU=()=>{try{return (USERS[me]||{}).area||(window.AuthGuard&&AuthGuard.area&&AuthGuard.area())||''}catch(e){return ''}};
+
+/* Alertas: a mesma regra do painel antigo */
+function v2Alertas(){const al=[];try{const n=need(),falta=Object.keys(M).filter(x=>M[x].est<n[x]);
+ falta.forEach(x=>al.push({c:'',h:`Falta de <b>${esc(M[x].n)}</b>: precisa ${fmt(n[x])} kg, estoque ${fmt(M[x].est)} kg. <a href="#materiais">Ver MRP</a>`}));
+ OPs.filter(o=>o.dt<hoje()&&o.st!=='Concluída').forEach(o=>al.push({c:'',h:`<b>${esc(o.id)}</b> atrasada (${rotDia(o.dt)})`}));
+ SET.forEach(s=>diasEntre(hoje(),addD(hoje(),13)).forEach(t=>{const c=capDia(s),k=kgDia(s,t);if(k>0&&(!diaProd(t)||(c>0&&k>c)))al.push({c:'',h:`<b>${s}</b> em ${rotDia(t)}: ${!diaProd(t)?'OP programada em dia sem produção ('+esc((CAL[t]||{}).nome||TIPOS[tipoDia(t)]||'')+')':fmt(k)+' kg, acima da capacidade de '+fmt(c)+' kg ('+pct(k/c)+')'}. <a href="#plano">Ver plano</a>`})}));
+ OPs.filter(o=>o.st==='Concluída'&&o.pr<o.qtd*.95).forEach(o=>al.push({c:'w',h:`<b>${esc(o.id)}</b> fechou em ${pct(o.pr/o.qtd)} do planejado`}));
+}catch(e){console.warn('alertas',e)}return al}
+window.v2Alertas=v2Alertas;
+
+const anel=(f,cor)=>{const r=19,c=2*Math.PI*r,v=Math.max(0,Math.min(1,f||0));return `<svg class="v2ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="24" cy="24" r="${r}" fill="none" stroke="${cor}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(c*v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 24 24)"/></svg>`};
+function grafico(days){const W=600,H=230,L=44,B=26,T=10,mx0=Math.max(1,...days.map(x=>Math.max(x.p,x.r))),pas=[1,2,2.5,5,10],e=Math.pow(10,Math.floor(Math.log10(mx0/4))),st=pas.map(p=>p*e).find(p=>p*4>=mx0)||mx0/4,mx=st*4;
+ const gw=(W-L-8)/Math.max(1,days.length),bw=Math.min(30,gw*.3),y=v=>T+(H-T-B)*(1-v/mx);let g='';
+ for(let i=0;i<=4;i++){const v=st*i,yy=y(v);g+=`<line x1="${L}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${fmt(v)}</text>`}
+ days.forEach((d,i)=>{const cx=L+gw*i+gw/2;g+=`<rect x="${cx-bw-2}" y="${y(d.p)}" width="${bw}" height="${H-B-y(d.p)}" rx="3" fill="#c9c4c2"><title>Planejado ${fmt(d.p)} kg</title></rect><rect x="${cx+2}" y="${y(d.r)}" width="${bw}" height="${H-B-y(d.r)}" rx="3" fill="var(--red)"><title>Produzido ${fmt(d.r)} kg</title></rect><text x="${cx}" y="${H-8}" text-anchor="middle">${esc(d.d)}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Planejado e produzido por dia">${g}</svg>`}
+
+V.painel=()=>{const k=kpis(),W=semAtual(),al=v2Alertas();
+ const days=diasEntre(W.a,W.b).map(t=>({t,d:rotDia(t),p:OPs.filter(o=>o.dt===t).reduce((s,o)=>s+o.qtd,0),r:OPs.filter(o=>o.dt===t).reduce((s,o)=>s+o.pr,0)})).filter(x=>diaProd(x.t)||x.p>0);
+ const aOk=k.ader>=.95,oOk=k.oee>=.75,rOk=k.ref<=.02,np=paradas.filter(p=>p.dt>=W.a&&p.dt<=W.b).length;
+ const card=(t,ic,v,cls,meta,dir)=>`<div class="v2c"><div class="v2kh">${t}${S(IC[ic])}</div><div class="v2kb"><div><div class="v2kv ${cls}">${v}</div><div class="v2km">${meta}</div></div>${dir||''}</div></div>`;
+ const setores=SET.map(s=>{const o=OPs.find(x=>x.s===s&&x.st==='Em produção');return {s,o,f:o?o.pr/(o.qtd||1):0}});
+ return `<h2>Painel de indicadores</h2><p class="sub">Semana de ${W.t} · hoje ${rotDia(hoje())}</p>
+<div class="v2k">${card('Aderência ao plano','sobe',pct(k.ader),aOk?'good':'bad','meta 95%',anel(k.ader,aOk?'var(--ok)':'var(--red)'))}
+${card('OEE (simplificado)','alvo',pct(k.oee),oOk?'good':'bad',`meta 75% · <b class="${oOk?'good':'bad'}">${oOk?'No alvo':'Abaixo'}</b>`,anel(k.oee/.75>1?1:k.oee,oOk?'var(--ok)':'var(--red)'))}
+${card('Refugo','ok',pct(k.ref),rOk?'good':'bad','meta ≤ 2%',`<span class="v2pill ${rOk?'ok':'bad'}">${rOk?'No limite':'Acima'}</span>`)}
+${card('Paradas (min)','relogio',fmt(k.par)+' min','',`${np} parada(s) na semana · ${fmt(k.pr)} kg produzidos`)}</div>
+<div class="v2r2"><div class="v2c v2ch"><h3>Planejado × Produzido por dia (kg de acabado)</h3>${grafico(days)}<div class="v2leg"><span><i style="background:#c9c4c2"></i>Planejado</span><span><i style="background:var(--red)"></i>Produzido</span></div></div>
+<div class="v2c"><h3>Alertas críticos ${al.length?`<span class="v2pill bad" style="margin-left:6px">${al.length}</span>`:''}</h3><div class="v2als">${al.map(a=>`<div class="v2al ${a.c}">${S(IC.alerta)}<div>${a.h}</div></div>`).join('')||`<div class="v2al ok">${S(IC.ok)}<div>Sem alertas no momento.</div></div>`}</div></div></div>
+<div class="v2c v2st"><h3>Setores em tempo real</h3><div class="sc"><table><tr><th>Setor</th><th>OP em andamento</th><th>Produto</th><th>Status</th></tr>${setores.map(x=>x.o?`<tr><td><b>${x.s}</b></td><td>${esc(x.o.id)} em andamento</td><td>${esc(nm(x.o))} · ${fmt(x.o.pr)} de ${fmt(x.o.qtd)} kg</td><td><div class="v2bar"><div class="meter"><i style="width:${Math.min(100,x.f*100)}%"></i></div><span class="v2pill ok">${Math.round(x.f*100)}% concluído</span></div></td></tr>`:`<tr><td><b>${x.s}</b></td><td style="color:var(--mut)">Sem OP em andamento</td><td style="color:var(--mut)">—</td><td><span class="v2pill mut">Inativo</span></td></tr>`).join('')}</table></div>
+<div class="v2sm">${setores.map(x=>`<a class="v2sr" href="#apontamento"><div><b>${x.s}</b><small>${x.o?esc(x.o.id)+' · '+Math.round(x.f*100)+'% concluído':'Sem OP'}</small></div><span style="color:var(--mut)">›</span></a>`).join('')}</div></div>`};
+
+/* Estrutura: marca, perfil, ícones, barra superior, abas do celular */
+const aside=document.querySelector('aside'),main=document.getElementById('main');
+const lg=document.querySelector('#login img'),bd=document.createElement('div');bd.className='v2brand';
+bd.innerHTML=`${lg?`<img src="${lg.src}" alt="">`:''}<div><b>DON JAIME</b><small>PCP · Palacios Brasil</small></div>`;aside.insertBefore(bd,aside.querySelector('.user'));
+aside.querySelectorAll('a[data-v]').forEach(a=>{if(!a.dataset.t){const c=a.cloneNode(true);c.querySelectorAll('.tecla,svg').forEach(x=>x.remove());a.dataset.t=c.textContent.trim()}if(IC[a.dataset.v]&&!a.querySelector('svg.v2i'))a.insertAdjacentHTML('afterbegin',S(IC[a.dataset.v]))});
+const col=document.createElement('div');col.className='v2col';main.parentNode.insertBefore(col,main);
+const top=document.createElement('header');top.id='v2top';
+top.innerHTML=`<button class="v2ic" id="v2menu" type="button" aria-label="Abrir menu">${S(IC.menu,22)}</button><div class="v2tb">${lg?`<img src="${lg.src}" alt="">`:''}<div><b>Don Jaime</b><small>PCP</small></div></div><div class="v2tt"><b id="v2t"></b><span id="v2s"></span></div>
+<button class="v2busca" type="button" onclick="uxBusca&&uxBusca()">${S(IC.busca,16)}Pesquisar<kbd>Ctrl K</kbd></button>
+<button class="v2ic" id="v2sino" type="button" aria-label="Alertas" title="Alertas" onclick="location.hash='painel'">${S(IC.sino,21)}<em id="v2n" style="display:none"></em></button><div class="v2av" id="v2av" title=""></div>`;
+col.appendChild(top);col.appendChild(main);
+top.querySelector('#v2menu').onclick=()=>aside.classList.toggle('aberto');
+document.addEventListener('click',e=>{if(aside.classList.contains('aberto')&&innerWidth<=760&&!aside.contains(e.target)&&!e.target.closest('#v2menu,#v2mais'))aside.classList.remove('aberto')});
+const mb=document.createElement('nav');mb.className='v2mb';mb.setAttribute('aria-label','Atalhos');
+const TABS=[['painel','Painel'],['plano','Plano'],['ordens','OPs'],['apontamento','Apontamento']];
+mb.innerHTML=TABS.map(([v,t])=>`<a href="#${v}" data-v="${v}">${S(IC[v],22)}${t}</a>`).join('')+`<button type="button" id="v2mais">${S(IC.mais,22)}Mais</button>`;
+document.getElementById('app').appendChild(mb);mb.querySelector('#v2mais').onclick=()=>aside.classList.toggle('aberto');
+
+/* Menos texto de ajuda na tela (pedido do Well): tira o passo a passo e as explicações longas */
+const AJUDA=/^(Mesma lógica|MP = acabado|Barra de cada dia|O estoque de matéria-prima|A conferência da Qualidade|Até 4 OPs|Os passos 10|Quanto cada setor consegue)/;
+function v2Limpa(){
+ main.querySelectorAll('.card').forEach(c=>{const h=c.querySelector(':scope>h3');if(h&&/Abertura da OP no TI9/.test(h.textContent))c.remove()});
+ main.querySelectorAll('div.card').forEach(c=>{const b=c.firstElementChild,ul=c.querySelector(':scope>ul');if(b&&b.tagName==='B'&&ul&&/Como os números são calculados/.test(b.textContent)){const d=document.createElement('details');d.className='card v2como';d.innerHTML='<summary>Como os números são calculados</summary>';d.appendChild(ul);c.replaceWith(d)}});
+ main.querySelectorAll('p.sub,small').forEach(p=>{if(AJUDA.test(p.textContent.trim()))p.remove()});
+ /* todos os textos explicativos: fica só título, legenda, dado e aviso de tela vazia */
+ const h0=main.querySelector('h2'),s0=h0&&h0.nextElementSibling;
+ main.querySelectorAll('p.sub').forEach(p=>{if(p===s0)return;const t=p.textContent.trim();if(!/^(Nenhum|Nenhuma|Lista de versões|Esta tela|Seu usuário|Apaga)/.test(t))p.remove()});
+ main.querySelectorAll('details.v2como,div.card').forEach(c=>{const b=c.tagName==='DETAILS'?c.querySelector('summary'):c.firstElementChild;if(b&&/Como os números são calculados/.test(b.textContent)){const ex=c.querySelector('a[onclick*="tirarEx"]');if(ex){const p=document.createElement('p');p.className='v2ex';p.appendChild(ex);c.replaceWith(p)}else c.remove()}});
+ main.querySelectorAll('label.drop b').forEach(b=>{let n=b.nextSibling;while(n){const x=n.nextSibling;n.remove();n=x}});
+ main.querySelectorAll('.grid.c2').forEach(g=>{if(g.children.length===1)g.style.gridTemplateColumns='minmax(0,640px)'})}
+function v2Pos(){const app=document.getElementById('app');if(!app||app.style.display==='none')return;
+ const h=main.querySelector('h2'),s=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.sub')?h.nextElementSibling:null;
+ v2Limpa();const sd=s&&/^(\d|Semana)/.test(s.textContent.trim());const sk=s&&/^(Nenhum|Esta tela|Seu usuário)/.test(s.textContent.trim());
+ top.querySelector('#v2t').textContent=h?h.textContent.trim():'';top.querySelector('#v2s').textContent=sd?s.textContent.trim().split(/\.\s/)[0].replace(/\.$/,''):'';
+ if(h)h.classList.add('v2hid');if(s&&!sk)s.classList.add(sd?'v2hid':'v2aj');
+ const nm=nomeU(),av=top.querySelector('#v2av');av.textContent=ini(nm);av.title=nm;
+ const u=document.getElementById('usr');if(u&&!u.querySelector('.v2av')){const st=u.querySelector('#nst');u.innerHTML=`<div class="v2av">${esc(ini(nm))}</div><div class="v2u"><b>${esc(nm)}</b><span>Setor: ${esc(areaU())}</span><div class="v2on"><i class="${typeof nuvemEst!=='undefined'&&nuvemEst==='err'?'err':''}"></i></div></div>`;
+  const on=u.querySelector('.v2on');if(st){on.appendChild(st)}else on.insertAdjacentHTML('beforeend','<span>Online</span>');on.insertAdjacentHTML('beforeend','<button onclick="sair()">Sair</button>')}
+ let n=0;try{n=v2Alertas().filter(a=>a.c!=='w').length}catch(e){}const em=top.querySelector('#v2n');em.textContent=n;em.style.display=n?'':'none';
+ const cur=(document.querySelector('aside a.on')||{}).dataset;mb.querySelectorAll('a').forEach(a=>{const L=aside.querySelector(`a[data-v="${a.dataset.v}"]`);a.style.display=L&&L.style.display==='none'?'none':'';a.classList.toggle('on',!!cur&&cur.v===a.dataset.v)})}
+const r0=render;window.render=function(){const r=r0.apply(this,arguments);try{v2Pos()}catch(e){console.warn(e)}return r};
+if(typeof nuvemMarca==='function'){const o=nuvemMarca;window.nuvemMarca=function(e){const r=o.apply(this,arguments);const i=document.querySelector('#usr .v2on i');if(i)i.className=e==='err'?'err':'';return r}}
+v2Pos();
+})();
 </script>
 </body>
 </html>

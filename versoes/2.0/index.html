@@ -297,6 +297,7 @@ aside a:not(.on):hover{background:rgba(255,255,255,.1)}
 .v2tb{align-items:center;gap:8px;flex:1;min-width:0}.v2tb img{width:32px;height:32px;border-radius:50%}.v2tb b{display:block;font-size:14px;line-height:1.1}.v2tb small{display:block;font-size:11px;color:var(--mut)}
 main{padding:20px 24px}
 .v2hid,.v2aj{display:none!important}
+.v2ex{margin:14px 0 0;font-size:13px}.v2ex a{color:var(--mut)}
 .v2como{margin-top:14px;font-size:13px;color:var(--mut)}.v2como summary{cursor:pointer;color:var(--ink);font-weight:600}.v2como ul{margin:8px 0 0;padding-left:18px}
 /* Painel */
 .v2k{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1054,7 +1055,7 @@ const VER_RAIZ=VER_DIR?location.pathname.replace(/versoes\/[^/]+\/[^/]*$/,''):lo
 let VERSOES=[],nuvemAdmin=false;
 const verAtual=()=>VER_DIR||(VERSOES[0]&&VERSOES[0].v)||'';
 async function verCarrega(){try{const r=await fetch(VER_RAIZ+'versoes.json',{cache:'no-store'});if(r.ok)VERSOES=await r.json()}catch(e){}}
-const VER_TESTE=true;
+const VER_TESTE=false;
 async function verConfere(){/* devolve true se vai trocar de página */
  try{await verCarrega();const {data}=await sb.from('pcp_versao').select('versao').maybeSingle();
   const esc=data&&data.versao||'auto',nova=VERSOES[0]&&VERSOES[0].v;
@@ -1243,7 +1244,7 @@ ${card('Paradas (min)','relogio',fmt(k.par)+' min','',`${np} parada(s) na semana
 /* Estrutura: marca, perfil, ícones, barra superior, abas do celular */
 const aside=document.querySelector('aside'),main=document.getElementById('main');
 const lg=document.querySelector('#login img'),bd=document.createElement('div');bd.className='v2brand';
-bd.innerHTML=`${lg?`<img src="${lg.src}" alt="">`:''}<div><b>DON JAIME</b><small>PCP · <span style="background:#ffc21a;color:#5a3a00;padding:0 6px;border-radius:5px;font-weight:700">teste 2.0</span></small></div>`;aside.insertBefore(bd,aside.querySelector('.user'));
+bd.innerHTML=`${lg?`<img src="${lg.src}" alt="">`:''}<div><b>DON JAIME</b><small>PCP · Palacios Brasil</small></div>`;aside.insertBefore(bd,aside.querySelector('.user'));
 aside.querySelectorAll('a[data-v]').forEach(a=>{if(!a.dataset.t){const c=a.cloneNode(true);c.querySelectorAll('.tecla,svg').forEach(x=>x.remove());a.dataset.t=c.textContent.trim()}if(IC[a.dataset.v]&&!a.querySelector('svg.v2i'))a.insertAdjacentHTML('afterbegin',S(IC[a.dataset.v]))});
 const col=document.createElement('div');col.className='v2col';main.parentNode.insertBefore(col,main);
 const top=document.createElement('header');top.id='v2top';
@@ -1264,12 +1265,17 @@ function v2Limpa(){
  main.querySelectorAll('.card').forEach(c=>{const h=c.querySelector(':scope>h3');if(h&&/Abertura da OP no TI9/.test(h.textContent))c.remove()});
  main.querySelectorAll('div.card').forEach(c=>{const b=c.firstElementChild,ul=c.querySelector(':scope>ul');if(b&&b.tagName==='B'&&ul&&/Como os números são calculados/.test(b.textContent)){const d=document.createElement('details');d.className='card v2como';d.innerHTML='<summary>Como os números são calculados</summary>';d.appendChild(ul);c.replaceWith(d)}});
  main.querySelectorAll('p.sub,small').forEach(p=>{if(AJUDA.test(p.textContent.trim()))p.remove()});
+ /* todos os textos explicativos: fica só título, legenda, dado e aviso de tela vazia */
+ const h0=main.querySelector('h2'),s0=h0&&h0.nextElementSibling;
+ main.querySelectorAll('p.sub').forEach(p=>{if(p===s0)return;const t=p.textContent.trim();if(!/^(Nenhum|Nenhuma|Lista de versões|Esta tela|Seu usuário|Apaga)/.test(t))p.remove()});
+ main.querySelectorAll('details.v2como,div.card').forEach(c=>{const b=c.tagName==='DETAILS'?c.querySelector('summary'):c.firstElementChild;if(b&&/Como os números são calculados/.test(b.textContent)){const ex=c.querySelector('a[onclick*="tirarEx"]');if(ex){const p=document.createElement('p');p.className='v2ex';p.appendChild(ex);c.replaceWith(p)}else c.remove()}});
+ main.querySelectorAll('label.drop b').forEach(b=>{let n=b.nextSibling;while(n){const x=n.nextSibling;n.remove();n=x}});
  main.querySelectorAll('.grid.c2').forEach(g=>{if(g.children.length===1)g.style.gridTemplateColumns='minmax(0,640px)'})}
 function v2Pos(){const app=document.getElementById('app');if(!app||app.style.display==='none')return;
  const h=main.querySelector('h2'),s=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.sub')?h.nextElementSibling:null;
- v2Limpa();const sd=s&&/^(\d|Semana)/.test(s.textContent.trim());
+ v2Limpa();const sd=s&&/^(\d|Semana)/.test(s.textContent.trim());const sk=s&&/^(Nenhum|Esta tela|Seu usuário)/.test(s.textContent.trim());
  top.querySelector('#v2t').textContent=h?h.textContent.trim():'';top.querySelector('#v2s').textContent=sd?s.textContent.trim().split(/\.\s/)[0].replace(/\.$/,''):'';
- if(h)h.classList.add('v2hid');if(s)s.classList.add(sd?'v2hid':'v2aj');
+ if(h)h.classList.add('v2hid');if(s&&!sk)s.classList.add(sd?'v2hid':'v2aj');
  const nm=nomeU(),av=top.querySelector('#v2av');av.textContent=ini(nm);av.title=nm;
  const u=document.getElementById('usr');if(u&&!u.querySelector('.v2av')){const st=u.querySelector('#nst');u.innerHTML=`<div class="v2av">${esc(ini(nm))}</div><div class="v2u"><b>${esc(nm)}</b><span>Setor: ${esc(areaU())}</span><div class="v2on"><i class="${typeof nuvemEst!=='undefined'&&nuvemEst==='err'?'err':''}"></i></div></div>`;
   const on=u.querySelector('.v2on');if(st){on.appendChild(st)}else on.insertAdjacentHTML('beforeend','<span>Online</span>');on.insertAdjacentHTML('beforeend','<button onclick="sair()">Sair</button>')}
