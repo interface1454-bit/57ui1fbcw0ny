@@ -1,6 +1,6 @@
 // Teste da 2.4 (alertas e chamados entre áreas) com um Supabase simulado (o host real é bloqueado daqui).
 const { chromium, devices } = require('playwright');
-const BASE_URL = 'http://127.0.0.1:8765/versoes/2.4/index.html';
+const BASE_URL = 'http://127.0.0.1:8765/index.html';
 const SB = 'https://hguergtcflbezdidvwyl.supabase.co';
 const J = JSON.stringify, cl = o => o == null ? o : JSON.parse(J(o));
 const ehObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -103,7 +103,7 @@ function rpc24(fn, a, u) {
   const area = s => ({ pcp: 'PCP', producao: 'Produção', manutencao: 'Manutenção', comercial: 'Comercial', logistica: 'Logística' }[s] || s);
   if (fn === 'pcp_pessoas') return [200, Object.values(USERS).filter(x => x.ativo).map(x => ({ id: x.id, nome: x.nome_completo, setor: x.setor }))];
   if (fn === 'pcp_aviso_contato') { let w = (a.p_whatsapp || '').replace(/\D/g, '') || null; if (w && w.length <= 11) w = '55' + w; if (a.p_email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(a.p_email)) return nega('E-mail inválido');
-    const i = DB.alerta_contatos.findIndex(c => c.user_id === u.id), v = { user_id: u.id, email: a.p_email ? a.p_email.toLowerCase() : null, whatsapp: w }; if (i >= 0) DB.alerta_contatos[i] = v; else DB.alerta_contatos.push(v); return [200, null] }
+    const alvo = a.p_user || u.id; if (alvo !== u.id && u.setor !== 'admin') return nega('Só o administrador muda o contato de outra pessoa'); const i = DB.alerta_contatos.findIndex(c => c.user_id === alvo), v = { user_id: alvo, email: a.p_email ? a.p_email.toLowerCase() : null, whatsapp: w }; if (i >= 0) DB.alerta_contatos[i] = v; else DB.alerta_contatos.push(v); return [200, null] }
   if (fn === 'pcp_aviso_pref') { const i = DB.alerta_prefs.findIndex(x => x.user_id === u.id && x.tipo === a.p_tipo && x.canal === a.p_canal), v = { user_id: u.id, tipo: a.p_tipo, canal: a.p_canal, ligado: a.p_ligado }; if (i >= 0) DB.alerta_prefs[i] = v; else DB.alerta_prefs.push(v); return [200, null] }
   if (fn === 'pcp_aviso_lido') { let n = 0; DB.alerta_envios.filter(e => e.user_id === u.id && e.canal === 'sistema' && !e.lido_em && (!a.p_ids || a.p_ids.includes(e.id))).forEach(e => { e.lido_em = now(); n++ }); return [200, n] }
   if (fn === 'pcp_aviso_regra') { if (!['admin', 'pcp'].includes(u.setor)) return nega('Só administrador ou PCP mudam as regras de aviso'); const r = DB.alerta_regras.find(x => x.tipo === a.p_tipo);
@@ -300,8 +300,15 @@ const T = '/home/user/testes24/';
   await ps.screenshot({ path: T + 'avisos-pcp.png', fullPage: true });
   { const n0 = LOG.length; await ps.evaluate(() => { window.__r = 0; const r = window.render; window.render = function () { window.__r++; return r.apply(this, arguments) } }); await ps.waitForTimeout(4000);
     const n = LOG.length - n0, r = await ps.evaluate(() => window.__r); ok(n === 0 && r === 0, `tela parada não fica salvando nem redesenhando (${n} chamadas, ${r} redesenhos em 4 s)`) }
-  await ps.evaluate(() => { location.hash = 'admin' }); await ps.waitForTimeout(400);
+  ok(!(await ps.$('text=Contatos da equipe')), 'PCP não vê os contatos da equipe');
   await b3.close();
-  const erros = [...A.erros, ...B.erros, ...S.erros].filter(e => !/WebSocket|realtime|websocket|ERR_|Failed to load resource/i.test(e));
+  var b4 = await chromium.launch(); var D = await entra(b4, 'admin'); const pa = D.pg;
+  await pa.evaluate(() => { location.hash = 'avisos' }); await pa.waitForTimeout(600);
+  ok(/Contatos da equipe/.test(await pa.textContent('#main')), 'admin vê os contatos da equipe');
+  await pa.fill('#ce_u-sab', 'sabrina@empresa.com.br'); await pa.click('tr:has(#ce_u-sab) button'); await pa.waitForTimeout(500);
+  ok((DB.alerta_contatos.find(c => c.user_id === 'u-sab') || {}).email === 'sabrina@empresa.com.br', 'admin cadastra o e-mail de outra pessoa');
+  await pa.screenshot({ path: T + 'avisos-admin.png', fullPage: true });
+  await b4.close();
+  const erros = [...A.erros, ...B.erros, ...S.erros, ...D.erros].filter(e => !/WebSocket|realtime|websocket|ERR_|Failed to load resource/i.test(e));
   ok(!erros.length, 'sem erros no console' + (erros.length ? ': ' + erros.slice(0, 5).join(' | ') : ''));
 })();

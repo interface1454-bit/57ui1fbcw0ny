@@ -914,3 +914,34 @@ do $$ begin
   perform setval('public.chamados_numero_seq', greatest(1, coalesce((select max(substr(id, 4)::bigint) from public.chamados), 0)),
                  exists (select 1 from public.chamados));
 end $$;
+
+-- ---------------------------------------------------------------------
+-- 13) Recado do mural para uma área também avisa a área (11/12, pedido do Well)
+--     Só recados escritos à mão ("[de Área] ..."); registros automáticos do sistema não avisam.
+-- ---------------------------------------------------------------------
+insert into public.alerta_regras (tipo, nome, descricao, limite, setores, canais, ordem) values
+ ('recado_novo', 'Recado do mural para a minha área', 'Recado escrito no mural de Integração entre áreas para a sua área.', null, '{}', '{sistema,email}', 7)
+on conflict (tipo) do nothing;
+
+create or replace function public.pcp_recado_aviso() returns trigger
+  language plpgsql security definer set search_path = public
+as $$
+declare s text; quem text;
+begin
+  if public.pcp_flag('excluindo') or new.deleted_at is not null or coalesce(new.texto, '') not like '[de %' then return new; end if;
+  s := case new.area when 'PCP' then 'pcp' when 'Produção' then 'producao' when 'Manutenção' then 'manutencao' when 'Qualidade' then 'qualidade'
+         when 'Compras' then 'compras' when 'Comercial' then 'comercial' when 'Logística' then 'logistica' when 'Almoxarifado' then 'almoxarifado' end;
+  if s is null then return new; end if;
+  select coalesce(nullif(btrim(nome_completo), ''), usuario) into quem from public.profiles where id = new.criado_por;
+  perform public.pcp_alerta_emitir('recado_novo', 'rec:' || new.id,
+    'Recado para ' || new.area || coalesce(' de ' || quem, ''),
+    regexp_replace(new.texto, '^\[de [^\]]*\]\s*', ''), 'areas', jsonb_build_object('recado', new.id),
+    array[s], '{}', new.criado_por);
+  perform public.pcp_avisos_chamar();
+  return new;
+exception when others then
+  raise warning 'pcp_recado_aviso: %', sqlerrm;   -- aviso nunca impede o recado de ser salvo
+  return new;
+end $$;
+revoke all on function public.pcp_recado_aviso() from public, anon, authenticated;
+create or replace trigger aviso after insert on public.recados for each row execute function public.pcp_recado_aviso();
