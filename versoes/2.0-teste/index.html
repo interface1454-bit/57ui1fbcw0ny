@@ -296,7 +296,8 @@ aside a:not(.on):hover{background:rgba(255,255,255,.1)}
 #app{animation-fill-mode:backwards!important}
 .v2tb{align-items:center;gap:8px;flex:1;min-width:0}.v2tb img{width:32px;height:32px;border-radius:50%}.v2tb b{display:block;font-size:14px;line-height:1.1}.v2tb small{display:block;font-size:11px;color:var(--mut)}
 main{padding:20px 24px}
-.v2hid{display:none}
+.v2hid,.v2aj{display:none!important}
+.v2como{margin-top:14px;font-size:13px;color:var(--mut)}.v2como summary{cursor:pointer;color:var(--ink);font-weight:600}.v2como ul{margin:8px 0 0;padding-left:18px}
 /* Painel */
 .v2k{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .v2c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
@@ -332,7 +333,7 @@ main{padding:20px 24px}
  .v2busca{display:none}
  .v2tt{display:none}.v2tb{display:flex}
  main{padding:14px 12px 86px}
- .v2hid{display:block}
+ .v2hid{display:block!important}
  main>h2.v2hid{font-size:19px}
  .v2k{grid-template-columns:1fr 1fr;gap:10px}.v2c{padding:12px 13px}.v2kv{font-size:23px}.v2ring{width:40px;height:40px}
  .v2st table{display:none}.v2sm{display:block}
@@ -1257,10 +1258,18 @@ const TABS=[['painel','Painel'],['plano','Plano'],['ordens','OPs'],['apontamento
 mb.innerHTML=TABS.map(([v,t])=>`<a href="#${v}" data-v="${v}">${S(IC[v],22)}${t}</a>`).join('')+`<button type="button" id="v2mais">${S(IC.mais,22)}Mais</button>`;
 document.getElementById('app').appendChild(mb);mb.querySelector('#v2mais').onclick=()=>aside.classList.toggle('aberto');
 
+/* Menos texto de ajuda na tela (pedido do Well): tira o passo a passo e as explicações longas */
+const AJUDA=/^(Mesma lógica|MP = acabado|Barra de cada dia|O estoque de matéria-prima|A conferência da Qualidade|Até 4 OPs|Os passos 10|Quanto cada setor consegue)/;
+function v2Limpa(){
+ main.querySelectorAll('.card').forEach(c=>{const h=c.querySelector(':scope>h3');if(h&&/Abertura da OP no TI9/.test(h.textContent))c.remove()});
+ main.querySelectorAll('div.card').forEach(c=>{const b=c.firstElementChild,ul=c.querySelector(':scope>ul');if(b&&b.tagName==='B'&&ul&&/Como os números são calculados/.test(b.textContent)){const d=document.createElement('details');d.className='card v2como';d.innerHTML='<summary>Como os números são calculados</summary>';d.appendChild(ul);c.replaceWith(d)}});
+ main.querySelectorAll('p.sub,small').forEach(p=>{if(AJUDA.test(p.textContent.trim()))p.remove()});
+ main.querySelectorAll('.grid.c2').forEach(g=>{if(g.children.length===1)g.style.gridTemplateColumns='minmax(0,640px)'})}
 function v2Pos(){const app=document.getElementById('app');if(!app||app.style.display==='none')return;
  const h=main.querySelector('h2'),s=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.sub')?h.nextElementSibling:null;
- top.querySelector('#v2t').textContent=h?h.textContent.trim():'';top.querySelector('#v2s').textContent=s?s.textContent.trim():'';
- if(h)h.classList.add('v2hid');if(s)s.classList.add('v2hid');
+ v2Limpa();const sd=s&&/^(\d|Semana)/.test(s.textContent.trim());
+ top.querySelector('#v2t').textContent=h?h.textContent.trim():'';top.querySelector('#v2s').textContent=sd?s.textContent.trim().split(/\.\s/)[0].replace(/\.$/,''):'';
+ if(h)h.classList.add('v2hid');if(s)s.classList.add(sd?'v2hid':'v2aj');
  const nm=nomeU(),av=top.querySelector('#v2av');av.textContent=ini(nm);av.title=nm;
  const u=document.getElementById('usr');if(u&&!u.querySelector('.v2av')){const st=u.querySelector('#nst');u.innerHTML=`<div class="v2av">${esc(ini(nm))}</div><div class="v2u"><b>${esc(nm)}</b><span>Setor: ${esc(areaU())}</span><div class="v2on"><i class="${typeof nuvemEst!=='undefined'&&nuvemEst==='err'?'err':''}"></i></div></div>`;
   const on=u.querySelector('.v2on');if(st){on.appendChild(st)}else on.insertAdjacentHTML('beforeend','<span>Online</span>');on.insertAdjacentHTML('beforeend','<button onclick="sair()">Sair</button>')}
