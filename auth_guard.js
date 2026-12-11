@@ -18,7 +18,7 @@
   var SUPABASE_ANON_KEY = 'sb_publishable_Xr44BusWOypiwM_YJW67kw_0FYsz6zG';
   var DOMINIO_LOGIN = 'pcp.donjaime.app';
 
-  var TODAS = ['painel', 'plano', 'formulario', 'calculo', 'ordens', 'produtos', 'fotos',
+  var TODAS = ['painel', 'plano', 'carteira', 'formulario', 'calculo', 'ordens', 'produtos', 'fotos',
                'apontamento', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'];
 
   /* Telas que cada setor pode ter (o admin ainda escolhe quais liberar para cada pessoa). */
@@ -26,7 +26,7 @@
     admin:      { area: 'Administração', nome: 'Administrador',        telas: TODAS.concat(['admin']) },
     pcp:        { area: 'PCP',           nome: 'Usuário PCP',          telas: TODAS },
     qualidade:  { area: 'Qualidade',     nome: 'Usuário Qualidade',    telas: TODAS },
-    comercial:  { area: 'Comercial',     nome: 'Usuário Comercial',    telas: ['painel', 'plano', 'ordens', 'produtos', 'fotos', 'areas', 'relatorios'] },
+    comercial:  { area: 'Comercial',     nome: 'Usuário Comercial',    telas: ['painel', 'plano', 'carteira', 'ordens', 'produtos', 'fotos', 'areas', 'relatorios'] },
     compras:    { area: 'Compras',       nome: 'Usuário Compras',      telas: ['painel', 'materiais', 'estoque', 'pedidos', 'areas', 'relatorios'] },
     manutencao: { area: 'Manutenção',    nome: 'Usuário Manutenção',   telas: ['painel', 'apontamento', 'areas'] },
     producao:   { area: 'Produção',      nome: 'Operador de Produção', telas: ['painel', 'ordens', 'formulario', 'apontamento', 'estoque', 'areas'] }
@@ -36,13 +36,13 @@
   var GRAVA = {
     ops: ['pcp', 'producao'], paradas: ['pcp', 'producao', 'manutencao'], log: ['pcp', 'producao', 'manutencao'],
     feed: '*', frm: ['pcp', 'producao', 'qualidade'], sig: ['pcp', 'producao', 'qualidade'],
-    mat: ['pcp', 'compras'], perdas: ['pcp'], colecoes: '*', ped: ['pcp', 'compras'], foto: ['pcp', 'qualidade'], est: ['pcp', 'compras', 'producao']
+    mat: ['pcp', 'compras'], perdas: ['pcp'], colecoes: '*', ped: ['pcp', 'compras'], foto: ['pcp', 'qualidade'], est: ['pcp', 'compras', 'producao'], cart: ['pcp', 'comercial']
   };
   var NOMES = {
     ops: 'as ordens de produção', paradas: 'as paradas', log: 'o histórico de apontamentos', feed: 'os recados',
     frm: 'o formulário de separação', sig: 'as assinaturas', mat: 'o estoque de matéria-prima',
     perdas: 'a % de perda dos produtos', ped: 'os pedidos de compra', foto: 'as fotos dos produtos',
-    est: 'o estoque e os lotes', calendario: 'o calendário', capacidade: 'a capacidade dos setores', usuarios: 'os usuários'
+    est: 'o estoque e os lotes', cart: 'a carteira de pedidos', calendario: 'o calendário', capacidade: 'a capacidade dos setores', usuarios: 'os usuários'
   };
 
   var sb = null, perfil = null;
