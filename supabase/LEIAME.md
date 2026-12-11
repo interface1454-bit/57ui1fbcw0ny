@@ -143,3 +143,12 @@ Rode `schema_alertas.sql` depois de `schema_estoque.sql` (já aplicado no Supaba
 - Avisos: a rotina `pcp_alertas_gerar()` roda a cada minuto (pg_cron `pcp-avisos`) e gera: resumo às 7h (dia com produção), parada não planejada acima do limite, falta de MP, pedido de compra vencido, OP abaixo do planejado no fim do turno e chamado com prazo vencido. Cada pessoa recebe no sino do sistema e, se quiser, por e-mail/WhatsApp (tela Avisos). Admin e PCP ajustam limites e quem recebe.
 - Envio: Edge Function `supabase/functions/pcp-avisos` (Gmail SMTP). Segredos ficam só no painel do Supabase (Edge Functions → Secrets): `GMAIL_USUARIO`, `GMAIL_SENHA_APP` (senha de app do Google); WhatsApp oficial só quando houver conta na Meta (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`). O banco chama a função com um código guardado no Vault (`pcp_avisos_token`), nunca no repositório. Envio que não sai em 24 h deixa de esperar.
 - Falta de MP no servidor usa `pcp_produtos_ref`, cópia do catálogo do site. Produto novo no catálogo: rode de novo o `insert` do catálogo no script.
+
+## Carteira de pedidos e plano sugerido (versão 2.5)
+Rode `schema_carteira.sql` depois de `schema_alertas.sql` (já aplicado no Supabase em 11/12/2026, migração `carteira_plano_2_5`).
+
+- Tabelas: `carteira_pedidos` (pedidos de clientes; nada é apagado, pedido errado é cancelado), `vendas_semanais` (histórico por produto e semana), `plano_produtos` (estoque de acabado, segurança, lote mínimo, múltiplo), `plano_config` (horizonte, antecedência, previsão e layout do arquivo do i9), `plano_sugestoes` (o que o PCP aceitou, ajustou ou recusou) e `i9_exportacoes` (arquivos gerados).
+- Quem pode (`pcp_pode_plano`): lançar/importar pedidos = PCP ou Comercial com a tela "Carteira de pedidos"; parâmetros, histórico, aprovar sugestões = PCP com Carteira ou Plano semanal; exportar para o i9 = PCP com Carteira, Plano ou Ordens. Ler a carteira (tem nome de cliente) = PCP, Comercial ou quem tem a tela Carteira/Plano. Libere a tela "Carteira de pedidos" na aba Admin.
+- Funções: `pcp_carteira_importar` (mesmo número + produto + item atualiza, não duplica; tudo ou nada), `pcp_vendas_importar` (soma por semana no site; a mesma semana é substituída), `pcp_sugestao_decidir`, `pcp_i9_exportar`.
+- Produto da carteira precisa estar em `pcp_produtos_ref`.
+- Formato do i9: provisório (CSV com `;`). Quando chegar o modelo de importação do i9, ajuste colunas, separador e data na aba "Exportar para o i9".
