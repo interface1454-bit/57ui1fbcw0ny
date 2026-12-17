@@ -2,8 +2,8 @@
    Cada campo ganha uma confiança: a = achado pelo rótulo, m = deduzido (valor abaixo do rótulo, heurística), b = palpite.
    Campos m/b aparecem destacados para conferência. */
 const PROPRIO=/PALACIOS|DON\s*JAIME/,CNPJ_PROPRIO=['19362924'];/* SUPOSIÇÃO: raiz do CNPJ da própria empresa (aparece em "Faturar para") */
-const UNI=/^(KG|KGS|KILOS?|UN|UND|UNID|UNIDADES?|CX|CXS|CAIXAS?|PC|PCS|PCT|PCTS|PECAS?|LT|LTS|L|TON|TN|G|GR|SC|FD|DZ|BD|MT|M2|M3)$/;
-const UNIMAP={KGS:'KG',KILO:'KG',KILOS:'KG',UND:'UN',UNID:'UN',UNIDADE:'UN',UNIDADES:'UN',CXS:'CX',CAIXA:'CX',CAIXAS:'CX',PCS:'PC',PECA:'PC',PECAS:'PC',PCTS:'PCT',LTS:'LT',L:'LT',TN:'TON',GR:'G',MT:'M'};
+const UNI=/^(KG|KGS|KILOS?|UN|UND|UNID|UNIDADES?|CX|CXS|CAIXAS?|PC|PCS|PCT|PCTS|PECAS?|LT|LTS|L|TON|TN|G|GR|SC|FD|DZ|BD|MT|M2|M3|RL|RLS|ROLOS?|RF|FR|FRS|GL|GAL|GALAO|GALOES|BB|BOMBONAS?|KIT|BLD)$/;/* 3.0.3: RL (rolo), RF (refil), FR (frasco), GL (galão), BB (bombona) etc. */
+const UNIMAP={RLS:'RL',ROLO:'RL',ROLOS:'RL',FRS:'FR',GAL:'GL',GALAO:'GL',GALOES:'GL',BOMBONA:'BB',BOMBONAS:'BB',KGS:'KG',KILO:'KG',KILOS:'KG',UND:'UN',UNID:'UN',UNIDADE:'UN',UNIDADES:'UN',CXS:'CX',CAIXA:'CX',CAIXAS:'CX',PCS:'PC',PECA:'PC',PECAS:'PC',PCTS:'PCT',LTS:'LT',L:'LT',TN:'TON',GR:'G',MT:'M'};
 const uniN=u=>{u=norm(u).replace(/\.$/,'');return UNIMAP[u]||u};
 const ehNum=s=>/^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,4})?$/.test(s)||/^\d+\.\d{1,4}$/.test(s)||/^\d{1,3}(,\d{3})+(\.\d{1,4})?$/.test(s);
 /* número escrito de qualquer jeito: 9.000,00 (BR), 9,000.00 (EUA), 37.00, 1.500 (milhar BR).
@@ -69,9 +69,9 @@ let cnpj='';if(cns.length){const c=cns[0];cnpj=fCNPJ(c.d);cf.cnpj=!c.ok?'b':((c.
 /* ===== itens =====
    Regra geral, vale para qualquer layout: numa linha de item, quantidade × preço = total da linha.
    Se a linha não fecha, usa o total do PDF; se ainda não fechar, usa o bloco de observações (VOLUME/QUANTIDADE e PREÇO). */
-const SOLTA=/^(.*?[A-Za-zÀ-ÿ)\-])((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4})$/,SOLTA2=/^((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4})([A-Za-zÀ-ÿ(].*)$/;
+const SOLTA=/^(.*?[A-Za-zÀ-ÿ)\-+\/])((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4})$/,SOLTA2=/^((?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,4})([A-Za-zÀ-ÿ(].*)$/;
 /* separa número grudado no texto (BOVINO37,00 -> BOVINO 37,00) e na unidade (9.000,00KG -> 9.000,00 KG) */
-const tok=l=>{const out=[],g=[],o=l.replace(/R\$\s*/g,' ').split(/\s+/).filter(Boolean);o.forEach((t,gi)=>{let m=/^(\d[\d.,]*)([A-Za-z]{1,5}\.?)$/.exec(t),ps=[t];
+const tok=l=>{const out=[],g=[],o=l.replace(/R\$\s*/g,' R$ ').split(/\s+/).filter(Boolean);o.forEach((t,gi)=>{let m=/^(\d[\d.,]*)([A-Za-z]{1,5}\.?)$/.exec(t),ps=[t];
  if(m&&UNI.test(uniN(m[2])))ps=[m[1],m[2]];else if((m=SOLTA.exec(t))||(m=SOLTA2.exec(t)))ps=[m[1],m[2]];ps.forEach(p=>{out.push(p);g.push(gi)})});out.g=g;out.o=o;return out};
 const RQ=/\bQ(?:T|UANT)|\bQTY\b/,RP=/PRECO|PR\.?\s*UN|V(?:A)?L(?:OR)?\.?\s*UNIT|VLR\.?\s*UN|VALOR\s+UN|P\.?\s*UNIT|UNITARIO|UNIT\s+PRICE/;
 let iH=-1,qFirst=true;NL.forEach((l,k)=>{if(iH>=0)return;const h=[RQ,/\bUN\b|\bUND\b|\bUNID|\bU\.?M\.?\b|\bUNIT\b/,/DESCRI|PRODUTO|MATERIAL|\bITEM\b|MERCADORIA/,RP,/TOTAL|VALOR|AMOUNT/].filter(r=>r.test(l)).length;if(h>=3){iH=k;const a=l.search(RQ),b=l.search(RP);if(a>=0&&b>=0)qFirst=a<b}});
@@ -85,26 +85,31 @@ function linhaItem(l,alvo){const ts=tok(l),nm=[];ts.forEach((t,i)=>{if(ehNum(t))
  /* sem cabeçalho de tabela, só aceita linha com unidade ou valor com centavos (evita pegar formulários que não são pedido) */
  if(iH<0&&ui<0&&!ts.some(t=>ehNum(t)&&/,\d{2,4}$/.test(t)))return null;
  const vals=x=>x.a!=null?[x.v,x.a]:[x.v];let best=null;
- const testa=(usaAlt,alvoT)=>{const mx=Math.max(...nm.map(x=>x.v));for(const a of nm)for(const b of nm){if(b.i<=a.i)continue;
+ const testa=(usaAlt,alvoT,arr)=>{const mx=Math.max(...nm.map(x=>x.v));for(const a of nm)for(const b of nm){if(b.i<=a.i)continue;
   for(const av of usaAlt?vals(a):[a.v])for(const bv of usaAlt?vals(b):[b.v]){if(!(av>0&&bv>0))continue;
    if(alvoT){if(!perto(av*bv,alvoT))continue;const s=(av===a.v&&bv===b.v?2:0)-(b.i-a.i>3?1:0);if(!best||s>best.s)best={a:{...a,v:av},b:{...b,v:bv},c:null,s,tv:alvoT}}
-   else for(const c of nm){if(c.i===a.i||c.i===b.i)continue;for(const cv of usaAlt?vals(c):[c.v]){if(!(cv>0)||Math.abs(av*bv-cv)>Math.max(.05,cv*.003))continue;
-    const s=(c.i>b.i?2:0)+(cv===mx?1:0)-(c.i-b.i>3?1:0)+(av===a.v&&bv===b.v&&cv===c.v?3:0);if(!best||s>best.s)best={a:{...a,v:av},b:{...b,v:bv},c:{...c,v:cv},s}}}}}};
- testa(false);if(!best)testa(true);if(!best&&alvo)testa(true,alvo);
+   else for(const c of nm){if(c.i===a.i||c.i===b.i)continue;for(const cv of usaAlt?vals(c):[c.v]){if(!(cv>0)||(Math.abs(av*bv-cv)>Math.max(.05,cv*.003)&&!(arr&&(Math.abs(cv/av-bv)<=.0051||Math.abs(cv/bv-av)<=.0051))))continue;
+    const s=(c.i>b.i?2:0)+(cv===mx?1:0)-(c.i-b.i>3?1:0)-Math.abs(c.i-b.i)*.01+(av===a.v&&bv===b.v&&cv===c.v?3:0);if(!best||s>best.s)best={a:{...a,v:av},b:{...b,v:bv},c:{...c,v:cv},s}}}}}};
+ testa(false);if(!best)testa(true);if(!best)testa(false,null,true);if(!best&&alvo)testa(true,alvo);
  let q,p,t,f='a';
  if(best&&uis.length>1){const i0=Math.min(best.a.i,best.b.i);ui=uis.reduce((m,i)=>Math.abs(i-i0)<Math.abs(m-i0)?i:m)}
  if(best){let[x,y]=[best.a,best.b];/* quem é quantidade? a que encosta na unidade; senão a ordem do cabeçalho */
-  const ax=ui>=0?Math.abs(x.i-ui):99,ay=ui>=0?Math.abs(y.i-ui):99;if(ay===1&&ax!==1||(ax!==1&&ay!==1&&!qFirst))[x,y]=[y,x];q=x.v;p=y.v;t=best.c?best.c.v:best.tv;if(!best.c)f='m'}
- else{if(iH<0)return null;f='b';const[x,y]=qFirst?[nm[0],nm[1]]:[nm[1],nm[0]];q=x.v;p=y.v}
+  const ax=ui>=0?Math.abs(x.i-ui):99,ay=ui>=0?Math.abs(y.i-ui):99;if(ay===1&&ax!==1||(ax!==1&&ay!==1&&!qFirst))[x,y]=[y,x];q=x.v;p=y.v;t=best.c?best.c.v:best.tv;if(!best.c)f='m';var pI=Math.max(x.i,y.i);
+  /* preço impresso arredondado: o total da linha manda (60.000 × 0,1389 = 8.334,00) */
+  if(best.c&&q>0&&Math.abs(q*p-t)>.005&&Math.abs(t/q-p)<=.0051)p=Math.round(t/q*1e6)/1e6}
+ else{if(iH<0)return null;f='b';const[x,y]=qFirst?[nm[0],nm[1]]:[nm[1],nm[0]];q=x.v;p=y.v;var pI=Math.max(x.i,y.i)}
  const usa=new Set(best?[best.a.i,best.b.i].concat(best.c?[best.c.i]:[]):nm.slice(0,2).map(x=>x.i)),lim=best&&best.c?best.c.i:Math.max(...usa);
  const livre=i=>!usa.has(i)&&i!==ui&&!(i>lim),grp=[];ts.forEach((t,i)=>{(grp[ts.g[i]]=grp[ts.g[i]]||[]).push(i)});
  /* descrição: palavras que sobraram; um pedaço como 25KG volta inteiro se nada dele foi usado */
- const dt=[];grp.forEach((ix,gi)=>{if(!ix)return;if(ix.length>1&&ix.every(livre))dt.push(ts.o[gi]);else ix.forEach(i=>{const t=ts[i];if(livre(i)&&!ehNum(t)&&!/^\d{4}\.\d{2}\.\d{2}$|^\d{8}$|^\d+[.,]?\d*%$/.test(t))dt.push(t)})});
- const lt=dt.join(' ').trim();if(!/[A-Za-zÀ-ÿ]{3}/.test(lt))return null;
+ const dt=[];grp.forEach((ix,gi)=>{if(!ix)return;if(ix.length>1&&ix.every(livre))dt.push(ts.o[gi]);else ix.forEach(i=>{const t=ts[i];if(livre(i)&&(!ehNum(t)||i<pI)&&!/^\d{4}\.\d{2}\.\d{2}$|^\d{8}$|^\d+[.,]?\d*%$/.test(t))dt.push(t)})});
+ const lt=dt.join(' ').replace(/(\s*R\$)+\s*$/,'').trim();if(!/[A-Za-zÀ-ÿ]{3}/.test(lt))return null;
  return{q,p,t:t||q*p,un:ui>=0?uniN(ts[ui]):'',desc:lt,f}}
 const itens=[];
-function montaItem(k,r){let d=r.desc,cp='';const pt=d.split(/\s*--\s*/);if(pt.length>1&&/^\d[\d.]*$/.test(pt[0])){cp=pt.shift()}else{const m=/^(?:\d{1,4}\s+)?(\d{2,}(?:\.\d+)+|\d{5,})\s+(.+)/.exec(d);if(m){cp=m[1];pt.splice(0,pt.length,m[2])}else{const m2=/^\d{1,4}\s+(.+)/.exec(d);if(m2)pt.splice(0,pt.length,m2[1])}}d=pt[0];
- const nx=ls[k+1]||'';if(nx&&!linhaItem(nx)&&!PARA.test(norm(nx))&&!/NOTAS|TOTA|OBSERVA|PESO|^\s*\d/i.test(norm(nx))){const c=nx.trim().split(/\s*--\s*|\s{3}/)[0].trim();if(c&&c.length<40&&/[A-Za-z]{3}/.test(c)&&!/\d/.test(c))d+=' '+c}
+function montaItem(k,r){let d=r.desc,cp='';const pt=d.split(/\s*--\s*/);if(pt.length>1&&/^\d[\d.]*$/.test(pt[0])){cp=pt.shift()}else{const m=/^(?:\d{1,4}\s+)?(\d{2,}(?:\.\d+)+|\d{5,})\s+(.+)/.exec(d);if(m){cp=m[1];pt.splice(0,pt.length,m[2])}else{const m2=/^\d{1,4}\s+(.+)/.exec(d);if(m2)pt.splice(0,pt.length,m2[1])}}d=pt.join(' - ');
+ /* linhas de baixo que continuam a descrição (complemento, padrão, peso, código do fabricante) */
+ for(let j=k+1;j<Math.min(ls.length,k+6);j++){const nx=ls[j]||'',nn=norm(nx);if(!nx.trim())break;const ri=linhaItem(nx);if(ri&&ri.f!=='b')break;
+  if(PARA.test(nn)||/NOTAS|TOTA|OBSERVA|INSTRU/.test(nn))break;const c=nx.trim().split(/\s{3,}/)[0].trim();if(!c||!/[A-Za-zÀ-ÿ]{2}/.test(c)||c.length>160)break;d+=' '+c}
+ d=d.replace(/\s*--\s*/g,' - ').replace(/\s+/g,' ').replace(/^[\s-]+|[\s-]+$/g,'');
  return{prod:d.trim(),cp,un:r.un||'KG',q:r.q,p:r.p,f:r.f,k,cf:{prod:'a',q:r.f,p:r.f,un:r.un?'a':'b'}}}
 for(let k=(iH>=0?iH+1:0);k<(iH>=0?fimT:ls.length);k++){if(PARA.test(NL[k])&&iH<0)continue;const r=linhaItem(ls[k]);if(!r)continue;if(r.f==='b'&&itens.some(x=>x.f==='a'))continue;itens.push(montaItem(k,r))}
 /* bloco de observações (PRODUTO:, PREÇO:, QUANTIDADE/VOLUME ...): serve de 2ª fonte e de plano B */
